@@ -1,0 +1,6 @@
+# RTX 3060 (Ampere) on the proprietary driver. (No kernel-open flag needed:
+# nvidia-drivers dropped it and always uses the open kernel modules now.)
+*/* VIDEO_CARDS: -* nvidia
+
+app-misc/loupax-desktop nvidia
+gui-apps/someblocks -battery

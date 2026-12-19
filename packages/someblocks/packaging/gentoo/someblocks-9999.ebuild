@@ -14,10 +14,14 @@ HOMEPAGE="https://github.com/Loupax/someblocks"
 LICENSE="MIT"
 SLOT="0"
 KEYWORDS=""
-IUSE=""
+IUSE="+battery"
 
 src_prepare() {
 	cp "${FILESDIR}"/blocks.h blocks.h || die
+	# No battery on desktops: drop the block instead of showing an empty one.
+	if ! use battery; then
+		sed -i '/sb-battery/d' blocks.h || die
+	fi
 
 	default
 }

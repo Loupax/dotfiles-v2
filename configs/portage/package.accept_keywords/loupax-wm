@@ -1,0 +1,13 @@
+# Live (-9999) ebuilds from the loupax-wm overlay carry no keywords by design.
+app-misc/loupax-desktop::loupax-wm **
+gui-wm/dwl::loupax-wm **
+gui-apps/somebar::loupax-wm **
+gui-apps/someblocks::loupax-wm **
+gui-apps/tofi::loupax-wm **
+gui-apps/waylock::loupax-wm **
+gui-apps/wlopm::loupax-wm **
+
+# No stable amd64 build (swaync + its layer-shell dep, wf-recorder).
+gui-apps/swaync::guru ~amd64
+gui-libs/gtk4-layer-shell ~amd64
+gui-apps/wf-recorder ~amd64

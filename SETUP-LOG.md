@@ -541,3 +541,33 @@ warnings~~ — `usermod -aG pipewire loupax` applied and confirmed active after
 re-login. Bluetooth (USE flag + `bluez` installed back when the pipewire USE
 flags were fixed) still untested — deferred until there's an actual BT
 device around to pair.
+
+## emerge-driven provisioning (2026-12-19)
+
+The `/etc/portage` changes above now live in the repo under
+`configs/portage/` instead of only as prose here, and a fresh machine is:
+
+```
+sudo ./bootstrap.sh <machine>          # laptop | desktop-nvidia
+emerge -av app-misc/loupax-desktop
+```
+
+- `bootstrap.sh` writes `repos.conf/loupax-wm.conf` for wherever the repo is
+  cloned and symlinks `configs/portage/*` into `/etc/portage`. Per-machine
+  files live in `configs/portage/machines/<machine>/`, each named after the
+  `/etc/portage` directory it goes into, linked as `<dir>/loupax-machine`.
+  `VIDEO_CARDS` is set there via `*/* VIDEO_CARDS: ...` rather than in
+  `make.conf`.
+- `app-misc/loupax-desktop` is a meta-package for the whole stack. USE
+  `laptop` adds wlopm/acpid/tlp/elogind and installs the lid handler and TLP
+  drop-in into `/etc` (CONFIG_PROTECTed, so expect `dispatch-conf` on the
+  laptop where these were hand-made symlinks); USE `nvidia` adds
+  nvidia-drivers. someblocks gained USE `battery`.
+- Validated with `emerge --pretend` in a `gentoo/stage3` container (desktop
+  profile) for both machines. Found along the way: ebuild deps can't carry
+  `::repo`; foot is `gui-terms/foot`; nvidia-drivers now needs the
+  `NVIDIA-2025` license and has no `kernel-open` flag. The only blocker left
+  is a docutils/pillow/harfbuzz/glib cycle that the bare desktop profile hits
+  on its own; `USE=-truetype emerge -1 dev-python/pillow` breaks it.
+- Not covered: `$HOME` dotfile symlinks (TODO.md), the
+  `~/.config/rc/init.d/pipewire-session` user service (not in the repo yet).

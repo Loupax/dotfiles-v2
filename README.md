@@ -1,0 +1,272 @@
+# dotfiles-v2
+
+Personal Gentoo (OpenRC) desktop: the **dwl** Wayland compositor with
+somebar/someblocks/tofi, packaged as a local Portage overlay, plus the
+configs and scripts around it.
+
+The goal is that a fresh Gentoo install becomes this desktop with:
+
+```sh
+git clone https://github.com/Loupax/dotfiles-v2 ~/src/dotfiles-v2
+cd ~/src/dotfiles-v2
+sudo ./bootstrap.sh <machine>           # laptop | desktop-nvidia
+sudo emerge -av app-misc/loupax-desktop
+```
+
+and following the short list of one-time steps `emerge` prints at the end.
+If anything in that path fails, the manual route is documented in
+[`SETUP-LOG.md`](SETUP-LOG.md); every step there is still valid.
+
+---
+
+## Contents
+
+- [Repository layout](#repository-layout)
+- [Fresh install, step by step](#fresh-install-step-by-step)
+- [Machines](#machines)
+- [How the overlay works](#how-the-overlay-works)
+- [Testing changes without a Gentoo box](#testing-changes-without-a-gentoo-box)
+- [Known issues and gotchas](#known-issues-and-gotchas)
+- [What is not automated yet](#what-is-not-automated-yet)
+- [Notes for agents](#notes-for-agents)
+
+---
+
+## Repository layout
+
+```
+bootstrap.sh                 one-time /etc/portage setup (run as root)
+configs/
+  portage/                   everything bootstrap.sh links into /etc/portage
+    repos.conf/guru.conf       GURU overlay (provides gui-apps/swaync)
+    package.accept_keywords/   ** for our live ebuilds, ~amd64 for a few deps
+    package.use/               machine-independent USE for the stack
+    package.mask/              forces prebuilt zig-bin over a zig+LLVM build
+    machines/<machine>/        per-machine files, see "Machines"
+  dwl/                       startdwl session launcher, .desktop entry,
+                             env.example, wallpaper
+  bash/ tmux/ tofi/ vifm/    app configs (symlinked into $HOME by hand)
+  scripts/ sessionizer/      helper scripts (symlinked into ~/.local/bin)
+  acpi/ tlp/                 laptop-only /etc files (installed by the
+                             meta-package with USE=laptop)
+packages/<name>/             per-package personal config (config.h etc.)
+  packaging/gentoo/          the actual ebuild for that package
+overlays/gentoo/             the Portage overlay, repo name "loupax-wm"
+  <category>/<pkg>           symlinks into packages/<name>/packaging/gentoo
+  app-misc/loupax-desktop/   meta-package that pulls in the whole desktop
+tests/emerge-pretend.sh      dependency-resolution test in a Gentoo container
+SETUP-LOG.md                 history of every manual system change + why
+TODO.md                      design plan for automating the $HOME symlinks
+```
+
+## Fresh install, step by step
+
+Assumes a working Gentoo base install: OpenRC, a kernel, a bootloader, a
+regular user, network, and `dev-vcs/git` (needed to clone this repo and to
+sync GURU).
+
+1. **Pick the desktop profile** (only matters on a new install):
+   `eselect profile set default/linux/amd64/23.0/desktop`
+   and add `wayland` to `USE` in `/etc/portage/make.conf`.
+   Do **not** set `VIDEO_CARDS` in `make.conf`; the machine file does it.
+
+2. **Clone and bootstrap:**
+   ```sh
+   git clone https://github.com/Loupax/dotfiles-v2 ~/src/dotfiles-v2
+   sudo ~/src/dotfiles-v2/bootstrap.sh desktop-nvidia   # or laptop
+   ```
+   The repo path is baked into `/etc/portage/repos.conf/loupax-wm.conf`,
+   so if you move the clone later, re-run `bootstrap.sh`.
+
+3. **If Go is not installed yet**, bootstrap it first. Portage's solver
+   can't pick `go-bootstrap` on its own on a system with no Go at all,
+   and `app-shells/fzf` needs Go:
+   ```sh
+   sudo emerge --oneshot dev-lang/go-bootstrap
+   ```
+
+4. **Break the first-install dependency cycle**, if emerge reports one
+   around pillow / harfbuzz / glib / docutils (the plain desktop profile
+   hits it on its own, without this repo):
+   ```sh
+   sudo USE=-truetype emerge --oneshot dev-python/pillow
+   ```
+   It gets rebuilt with normal USE on the next `@world` update.
+
+5. **Install everything:**
+   ```sh
+   sudo emerge -av app-misc/loupax-desktop
+   ```
+
+6. **One-time steps** (also printed by the meta-package after merging):
+   ```sh
+   sudo rc-update add seatd default && sudo rc-service seatd start
+   sudo usermod -aG seat,pipewire "$USER"        # then log out and back in
+   # laptop only:
+   sudo rc-update add acpid default && sudo rc-update add tlp default
+   ```
+   - NVIDIA: add `nvidia-drm.modeset=1 nvidia-drm.fbdev=1` to the kernel
+     command line.
+   - Sound: the PipeWire user service (`pipewire-session`) is not in the
+     repo yet; see [What is not automated yet](#what-is-not-automated-yet).
+
+7. **Link the user configs** into `$HOME`. This part is still manual; the
+   full list is the "Current inventory" table in [`TODO.md`](TODO.md).
+   Then create the machine-local env file:
+   ```sh
+   mkdir -p ~/.config/dwl
+   cp ~/src/dotfiles-v2/configs/dwl/env.example ~/.config/dwl/env
+   ```
+   `~/.config/dwl` must be a **real directory** with only `wallpaper.png`
+   symlinked in, never a symlink to `configs/dwl/`. Otherwise the
+   machine-local `env` file would end up inside the git tree.
+
+8. **Start the session** from a TTY: `startdwl`, or pick "dwl" in a
+   display manager (`configs/dwl/dwl.desktop`).
+
+## Machines
+
+Each directory in `configs/portage/machines/` is one machine. Each file in
+it is named after the `/etc/portage` directory it belongs in, and
+`bootstrap.sh` links it there as `loupax-machine`:
+
+| File in `machines/<m>/` | Linked as |
+|---|---|
+| `package.use` | `/etc/portage/package.use/loupax-machine` |
+| `package.license` | `/etc/portage/package.license/loupax-machine` |
+| any other `package.*` | `/etc/portage/package.*/loupax-machine` |
+
+Machines today:
+
+| Machine | Hardware | Notes |
+|---|---|---|
+| `laptop` | AMD Ryzen with a Radeon Vega iGPU | `VIDEO_CARDS="amdgpu radeonsi"` (both tokens are needed, or mesa falls back to software rendering); USE `laptop`; battery block in the bar |
+| `desktop-nvidia` | Ryzen 7 5700X, RTX 3060 12 GB | `VIDEO_CARDS="nvidia"`; USE `nvidia`; accepts the `NVIDIA-r2`/`NVIDIA-2025` licenses; no battery block |
+
+`VIDEO_CARDS` is set with `*/* VIDEO_CARDS: -* ...` in the machine's
+`package.use`, which takes precedence over `make.conf`.
+
+**Adding a machine:** copy the closest directory, adjust it, then run
+`tests/emerge-pretend.sh <new-machine>`.
+
+### Meta-package USE flags (`app-misc/loupax-desktop`)
+
+| Flag | Effect |
+|---|---|
+| `laptop` | Pulls in `wlopm`, `acpid`, `tlp`, `elogind`. Installs `/etc/acpi/events/lid`, `/etc/acpi/lid.sh` (screen off on lid close, no suspend) and `/etc/tlp.d/00-battery-tuning.conf`. |
+| `nvidia` | Pulls in `x11-drivers/nvidia-drivers`. |
+
+`gui-apps/someblocks` has a `battery` flag (default on) that controls the
+battery block in the bar.
+
+## How the overlay works
+
+- The overlay is `overlays/gentoo/`, repo name **`loupax-wm`**
+  (`profiles/repo_name`), master `gentoo`, thin manifests.
+- Each package directory in the overlay is a **symlink** to
+  `packages/<name>/packaging/gentoo/`, so a package's ebuild sits next to
+  its personal config (`config.h`, `blocks.h`, ...). Files the ebuild
+  copies in come from its `files/` directory, which in turn symlinks back
+  to the config in `packages/<name>/` or `configs/`. Portage resolves
+  per-file symlinks in `files/` fine. Avoid symlinking the whole `files/`
+  directory.
+- The WM ebuilds (`dwl`, `somebar`, `someblocks`, `tofi`, `waylock`,
+  `wlopm`) are **live `-9999` ebuilds** that build from the `Loupax/*`
+  forks on GitHub (`git-r3`). They have empty `KEYWORDS`, which is why
+  `package.accept_keywords/loupax-wm` accepts `**` for them.
+- **Editing an ebuild or a config it compiles in changes nothing until
+  that package is re-emerged**, e.g.
+  `sudo emerge --oneshot gui-apps/somebar::loupax-wm`. This has caused
+  confusion before (see "somebar VT-switch crash" in `SETUP-LOG.md`).
+- **Ebuild dependencies can't name a repository.** Write `gui-wm/dwl`,
+  not `gui-wm/dwl::loupax-wm`. The `::repo` form only works on the
+  command line and in `/etc/portage` files.
+- `waylock` is packaged but not in the meta-package yet (deferred; see
+  `SETUP-LOG.md`). Its Zig dependencies are why it has a real `Manifest`
+  and why `package.mask` forces `dev-lang/zig-bin`.
+
+## Testing changes without a Gentoo box
+
+```sh
+tests/emerge-pretend.sh                  # all machines
+tests/emerge-pretend.sh desktop-nvidia   # one machine
+REFRESH=1 tests/emerge-pretend.sh        # re-pull the Portage tree and GURU
+```
+
+This starts an official `gentoo/stage3` container, switches it to the
+desktop profile, runs the real `bootstrap.sh`, and runs
+`emerge --pretend app-misc/loupax-desktop`. Nothing is compiled. A
+non-zero exit means some machine's dependency graph did not resolve. The
+full emerge output is saved to `~/.cache/loupax-dotfiles/emerge-pretend-<machine>.log`.
+
+- Requirements: podman (or `PODMAN=docker`) and roughly 1 GB for the
+  images on the first run.
+- The `glibc ... masked by: package.mask` notice in the logs comes from
+  the stage3 image being older than the tree. It is harmless and does not
+  affect the result.
+- What it does **not** test: whether the live ebuilds actually compile,
+  and anything at runtime (seatd, D-Bus, NVIDIA + wlroots).
+
+## Known issues and gotchas
+
+- **NVIDIA + wlroots:** wlroots doesn't officially support the
+  proprietary driver, but it generally works with recent drivers and
+  explicit sync. It requires `nvidia-drm.modeset=1`. If the cursor
+  flickers or disappears, add `export WLR_NO_HARDWARE_CURSORS=1` to
+  `~/.config/dwl/env`; for rendering glitches, try
+  `export WLR_RENDERER=vulkan`. Keep the kernel and `nvidia-drivers` in
+  step: a kernel newer than the driver supports breaks the module build.
+- **nvidia-drivers flags:** `kernel-open` no longer exists. The open
+  kernel modules are always used, which suits Turing and newer cards.
+- **No elogind/systemd session bus:** `startdwl` wraps dwl in
+  `dbus-run-session`, and PipeWire runs in its own user service. Don't
+  "fix" this by launching PipeWire from `startdwl`; keeping audio
+  independent of the compositor was a deliberate choice.
+- **`XDG_RUNTIME_DIR`** has to exist. elogind provides it on the laptop.
+  Without elogind, see "First successful boot" in `SETUP-LOG.md`.
+- **swaybg only loads PNG** (built without `gdk-pixbuf`), which is why the
+  wallpaper is a `.png`.
+- **CONFIG_PROTECT:** the laptop's `/etc` files are protected config. On a
+  machine where they already exist (for example as hand-made symlinks),
+  the first merge leaves `._cfg*` files for `dispatch-conf` to resolve.
+
+## What is not automated yet
+
+- **`$HOME` symlinks:** bashrc, tmux, tofi, vifm, scripts, `startdwl`, the
+  `.desktop` entry. See the inventory table and open design questions in
+  `TODO.md`.
+- **The `pipewire-session` OpenRC user service**
+  (`~/.config/rc/init.d/pipewire-session`, enabled with
+  `rc-update --user add pipewire-session default`). It exists on the
+  laptop but isn't in this repo yet. Its design is described under
+  "Sound" in `SETUP-LOG.md`.
+- **foot config** (`~/.config/foot/`): not in the repo yet.
+- **Base system:** kernel, bootloader, `make.conf` (`MAKEOPTS`, global
+  `USE`), users. These are per-machine by nature.
+
+## Notes for agents
+
+If you're an AI agent helping set up or debug this:
+
+- Read this file, then `SETUP-LOG.md`. The log records every system
+  change and every dead end; most problems you're likely to hit are
+  already described there with their fix.
+- `SETUP-LOG.md` is the place to record any change you make **outside**
+  the repo (in `/etc`, services, groups). Add a dated section and say why,
+  not only what.
+- Before changing `configs/portage/`, an ebuild, or a machine file, run
+  `tests/emerge-pretend.sh`. It catches invalid atoms, wrong categories,
+  license and keyword masks, and USE conflicts in a few minutes.
+- `/etc/portage` entries created by `bootstrap.sh` are symlinks into this
+  repo, so edit the repo copy, not `/etc/portage`. A file that isn't a
+  symlink was put there by hand or by an older setup.
+- Root-level changes (emerge, rc-update, usermod) have so far been run by
+  the user, from scripts or commands the agent wrote out. Ask before
+  running anything as root.
+- Diagnosing a component that crashes: run it by hand with stderr going
+  to a file and reproduce the problem. That's how the somebar layer-shell
+  crash was found.
+- Live ebuilds build from the `Loupax/*` GitHub forks. A fix may belong
+  in the fork rather than in an ebuild patch. Some ebuild patches exist
+  only because the fork was never updated, for example somebar's
+  `closed` handler.

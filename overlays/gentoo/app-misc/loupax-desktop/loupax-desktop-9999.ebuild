@@ -1,0 +1,80 @@
+# Copyright 2026 Kostas Loupasakis
+# Distributed under the terms of the GNU General Public License v2
+
+EAPI=8
+
+DESCRIPTION="Meta package for the loupax dwl desktop: WM stack, tools, system configs"
+HOMEPAGE="https://github.com/Loupax/dotfiles-v2"
+S="${WORKDIR}"
+
+LICENSE="metapackage"
+SLOT="0"
+KEYWORDS=""
+IUSE="laptop nvidia"
+
+# Window manager stack (this overlay)
+RDEPEND="
+	gui-wm/dwl[X]
+	gui-apps/somebar
+	gui-apps/someblocks
+	gui-apps/tofi
+"
+# Session plumbing: seat daemon, session bus, sound
+RDEPEND+="
+	sys-auth/seatd[server]
+	sys-apps/dbus
+	media-video/pipewire[dbus,sound-server]
+	media-video/wireplumber
+"
+# What startdwl, dwl's keybinds and configs/scripts call
+RDEPEND+="
+	gui-terms/foot
+	gui-apps/swaybg
+	gui-apps/swaync
+	media-sound/playerctl
+	x11-libs/libnotify
+	gui-apps/slurp
+	gui-apps/grim
+	gui-apps/swappy
+	gui-apps/wl-clipboard
+	gui-apps/wf-recorder
+	app-misc/tmux
+	app-shells/fzf
+	app-misc/vifm
+"
+RDEPEND+="
+	laptop? (
+		gui-apps/wlopm
+		sys-power/acpid
+		sys-power/tlp
+		sys-auth/elogind
+	)
+	nvidia? ( x11-drivers/nvidia-drivers )
+"
+
+src_install() {
+	if use laptop; then
+		insinto /etc/acpi/events
+		newins "${FILESDIR}"/acpi-lid-event lid
+		exeinto /etc/acpi
+		newexe "${FILESDIR}"/acpi-lid.sh lid.sh
+		insinto /etc/tlp.d
+		doins "${FILESDIR}"/00-battery-tuning.conf
+	fi
+}
+
+pkg_postinst() {
+	elog "One-time setup this package can't do for you:"
+	elog "  rc-update add seatd default && rc-service seatd start"
+	elog "  usermod -aG seat,pipewire <you>   (then log in again)"
+	elog "  rc-update --user add pipewire-session default"
+	if use laptop; then
+		elog "  rc-update add acpid default && rc-update add tlp default"
+	fi
+	if use nvidia; then
+		elog ""
+		elog "NVIDIA under wlroots: boot with nvidia-drm.modeset=1 nvidia-drm.fbdev=1."
+		elog "If the cursor glitches, add to ~/.config/dwl/env:"
+		elog "  export WLR_NO_HARDWARE_CURSORS=1"
+	fi
+}
