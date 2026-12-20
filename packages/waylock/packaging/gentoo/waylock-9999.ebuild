@@ -55,13 +55,24 @@ src_configure() {
 		-Dllvm=true
 		-Dstrip
 		-Dpie
-		-Dman-pages=$(usex man true false)
+		# build.zig runs `scdoc < doc/waylock.1.scd` with a path relative to
+		# the source root, but the zig eclass builds from a separate
+		# BUILD_DIR, so it fails there. The man page is built below instead.
+		-Dman-pages=false
 	)
 	zig_src_configure
 }
 
+src_compile() {
+	zig_src_compile
+	if use man; then
+		scdoc < "${S}"/doc/waylock.1.scd > "${T}"/waylock.1 || die
+	fi
+}
+
 src_install() {
 	zig_src_install
+	use man && doman "${T}"/waylock.1
 
 	# Required for PAM to read /etc/shadow when locking the session.
 	fowners root:root /usr/bin/waylock
