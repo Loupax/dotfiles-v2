@@ -12,6 +12,7 @@ gui-apps/swaync::guru ~amd64
 gui-libs/gtk4-layer-shell ~amd64
 gui-apps/wf-recorder ~amd64
 
-# Fonts: 0xProto Nerd Font (GURU), VT323 (this overlay)
+# Fonts: 0xProto Nerd Font + Inter (GURU), VT323 (this overlay)
 media-fonts/nerdfonts ~amd64
+media-fonts/inter ~amd64
 media-fonts/vt323::loupax-wm ~amd64

@@ -44,10 +44,16 @@ RDEPEND+="
 	dev-util/github-cli
 	app-misc/vifm
 "
-# Fonts: 0xProto Nerd Font (somebar/someblocks glyphs), VT323 (tofi)
+# Fonts: 0xProto Nerd Font (somebar/someblocks glyphs), VT323 (tofi), plus
+# Noto/DejaVu/Inter for web pages
 RDEPEND+="
 	media-fonts/nerdfonts[0xproto]
 	media-fonts/vt323
+	media-fonts/noto
+	media-fonts/noto-emoji
+	media-fonts/noto-cjk
+	media-fonts/dejavu
+	media-fonts/inter
 "
 # Runtime libraries for the browser
 RDEPEND+="
