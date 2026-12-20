@@ -247,8 +247,8 @@ full emerge output is saved to `~/.cache/loupax-dotfiles/emerge-pretend-<machine
   encodes with libvpx-vp9, so `package.use` enables `wf-recorder[pulseaudio]`
   and `ffmpeg-compat[vpx,pulseaudio]`. After pulling this change run
   `emerge -avuDN app-misc/loupax-desktop` to rebuild them.
-- **`pactl`** is not installed (PipeWire's pulse server doesn't ship it), so
-  the bar's volume block only refreshes on its timer, not on change.
+- **`pactl`** comes from `media-libs/libpulse` (listed in the meta-package);
+  `startdwl` uses it to refresh the bar's volume block when the volume changes.
 - **waylock / `lock-session`** (Ctrl+Alt+L): the `Loupax/waylock` fork targets
   Zig 0.16, so the ebuild uses `ZIG_SLOT=0.16` with prebuilt `zig-bin`. The
   fork installs `lock-session` itself. Video backgrounds need `ffmpeg`/`ffprobe`

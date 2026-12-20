@@ -20,12 +20,14 @@ RDEPEND="
 	gui-apps/tofi
 	gui-apps/waylock
 "
-# Session plumbing: seat daemon, session bus, sound
+# Session plumbing: seat daemon, session bus, sound (libpulse provides pactl,
+# which startdwl uses to refresh the bar's volume block)
 RDEPEND+="
 	sys-auth/seatd[server]
 	sys-apps/dbus
 	media-video/pipewire[dbus,sound-server]
 	media-video/wireplumber
+	media-libs/libpulse
 "
 # What startdwl, dwl's keybinds and configs/scripts call
 RDEPEND+="
