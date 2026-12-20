@@ -46,6 +46,9 @@ RDEPEND+="
 	dev-util/github-cli
 	dev-vcs/git
 	app-editors/neovim
+	app-misc/fastfetch
+	sys-process/htop
+	sys-process/btop
 	app-misc/vifm
 "
 # Fonts: 0xProto Nerd Font (somebar/someblocks glyphs), VT323 (tofi)
