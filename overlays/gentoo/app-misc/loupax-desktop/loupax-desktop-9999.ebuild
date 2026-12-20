@@ -41,6 +41,7 @@ RDEPEND+="
 	gui-apps/wf-recorder
 	app-misc/tmux
 	app-shells/fzf
+	dev-util/github-cli
 	app-misc/vifm
 "
 # Fonts: 0xProto Nerd Font (somebar/someblocks glyphs), VT323 (tofi)
