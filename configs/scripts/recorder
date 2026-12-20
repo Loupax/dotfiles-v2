@@ -20,14 +20,14 @@ case "$chosen_option" in
     "Record Region (MKV)")
         geometry=$(slurp)
         [ -z "$geometry" ] && exit 0
-        ~/bin/wf-recorder -g "$geometry" -a -c libvpx-vp9 -f "$output_dir/$(date +'%Y-%m-%d_%H-%M-%S').mkv" &
+        wf-recorder -g "$geometry" -a -c libvpx-vp9 -f "$output_dir/$(date +'%Y-%m-%d_%H-%M-%S').mkv" &
         wf_pid=$!
         notify_with_stop "$wf_pid" &
         disown "$wf_pid" $!
         ;;
 
     "Record Fullscreen (MKV)")
-        ~/bin/wf-recorder -a -c libvpx-vp9 -f "$output_dir/$(date +'%Y-%m-%d_%H-%M-%S')-fullscreen.mkv" &
+        wf-recorder -a -c libvpx-vp9 -f "$output_dir/$(date +'%Y-%m-%d_%H-%M-%S')-fullscreen.mkv" &
         wf_pid=$!
         notify_with_stop "$wf_pid" &
         disown "$wf_pid" $!

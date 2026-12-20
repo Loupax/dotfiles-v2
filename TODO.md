@@ -51,8 +51,8 @@ Deliberate non-symlinks (need to stay this way, ebuild must not touch them):
 
 Known gap, not yet migrated into `configs/` at all:
 
-- `~/.config/foot/` (`foot.ini` + `themes/`) — still a plain untracked
-  directory, per the buildout memory. Decide: pull it into `configs/foot/`
+- `~/.config/foot/themes/` — `foot.ini` is now tracked in `configs/foot/`
+  and linked by `post-install.sh`; themes are still not migrated. Decide: pull it into `configs/foot/`
   as part of this work, or leave it out of the ebuild's scope for now and
   keep it a manual TODO.
 

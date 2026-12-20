@@ -45,7 +45,7 @@ configs/
     machines/<machine>/        per-machine files, see "Machines"
   dwl/                       startdwl session launcher, .desktop entry,
                              env.example, wallpaper
-  bash/ tmux/ tofi/ vifm/    app configs (symlinked into $HOME by post-install.sh)
+  bash/ foot/ tmux/ tofi/ vifm/   app configs (symlinked into $HOME by post-install.sh)
   scripts/ sessionizer/      helper scripts (symlinked into ~/.local/bin)
   acpi/ tlp/                 laptop-only /etc files (installed by the
                              meta-package with USE=laptop)
@@ -230,6 +230,12 @@ full emerge output is saved to `~/.cache/loupax-dotfiles/emerge-pretend-<machine
 - **Fonts:** `0xProto Nerd Font Mono` (bar) comes from `media-fonts/nerdfonts`
   (GURU, `~amd64`, `USE=0xproto`); `VT323` (tofi) from this overlay's
   `media-fonts/vt323`. Both are pulled in by the meta-package.
+- **recorder:** `wf-recorder -a` needs PulseAudio support, and the script
+  encodes with libvpx-vp9, so `package.use` enables `wf-recorder[pulseaudio]`
+  and `ffmpeg-compat[vpx,pulseaudio]`. After pulling this change run
+  `emerge -avuDN app-misc/loupax-desktop` to rebuild them.
+- **`pactl`** is not installed (PipeWire's pulse server doesn't ship it), so
+  the bar's volume block only refreshes on its timer, not on change.
 - **`lock-session`** (Ctrl+Alt+L) is not packaged yet; waylock is deferred.
 - **swaybg only loads PNG** (built without `gdk-pixbuf`), which is why the
   wallpaper is a `.png`.

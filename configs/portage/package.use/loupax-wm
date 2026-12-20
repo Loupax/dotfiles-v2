@@ -28,3 +28,8 @@ media-video/pipewire dbus sound-server pipewire-alsa bluetooth
 
 # 0xProto Nerd Font Mono: the bar font (somebar + someblocks icons)
 media-fonts/nerdfonts 0xproto
+
+# recorder: wf-recorder -a needs pulse (served by PipeWire), and the script
+# encodes with libvpx-vp9
+gui-apps/wf-recorder pulseaudio
+media-video/ffmpeg-compat vpx pulseaudio

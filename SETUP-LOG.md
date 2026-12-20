@@ -591,3 +591,8 @@ Provisioned with `bootstrap.sh` + `emerge app-misc/loupax-desktop`, then:
   not exist. `post-install.sh` creates it.
 - **Fonts:** added `media-fonts/nerdfonts[0xproto]` (GURU, `~amd64`) and a
   new overlay package `media-fonts/vt323`.
+- **recorder:** script called `~/bin/wf-recorder` (old v1 path); now plain
+  `wf-recorder`. Enabled `wf-recorder[pulseaudio]` and
+  `ffmpeg-compat[vpx,pulseaudio]` so audio + libvpx-vp9 work.
+- **foot:** added `configs/foot/foot.ini` (0xProto Nerd Font Mono), linked by
+  `post-install.sh`.

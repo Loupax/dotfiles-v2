@@ -42,6 +42,7 @@ link() {
 # --- user configs ---
 link "$CFG/bash/bashrc"                    "$HOME/.bashrc"
 link "$CFG/tmux/tmux.conf"                 "$HOME/.config/tmux/tmux.conf"
+link "$CFG/foot/foot.ini"                 "$HOME/.config/foot/foot.ini"
 link "$CFG/tofi"                           "$HOME/.config/tofi"
 link "$CFG/vifm"                           "$HOME/.config/vifm"
 link "$CFG/scripts/tofi_run_history"       "$HOME/.local/bin/tofi_run_history"
