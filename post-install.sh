@@ -1,13 +1,18 @@
 #!/bin/bash
 # Manual post-install steps, run AFTER `emerge -av app-misc/loupax-desktop`.
 #
-#     ./post-install.sh [--laptop]        (as your normal user, not root)
+#     ./post-install.sh [--laptop] [--browser|--no-browser]
+#                                         (as your normal user, not root)
 #
 #   - links the user configs into $HOME (bashrc, tmux, tofi, vifm, scripts)
 #   - creates ~/Pictures/Screenshots and ~/Videos/Screencaps
 #   - creates ~/.config/dwl (real dir) with env copied from env.example
 #   - enables seatd, adds you to the seat/pipewire groups (uses sudo)
 #   - with --laptop: enables acpid and tlp
+#   - browser: if app-misc/loupax-desktop was built with USE=browser (or
+#     --browser), builds and installs your `web` browser from $WEB_DIR
+#     (default ../web, cloned from $WEB_REPO if missing), its plugins and an
+#     initial profile. The first build downloads CEF and takes a while.
 #
 # Safe to re-run. Anything already at a target path that isn't the expected
 # symlink is left alone and reported, never overwritten.
@@ -18,7 +23,25 @@ set -euo pipefail
 REPO="$(dirname "$(readlink -f "$0")")"
 CFG="$REPO/configs"
 LAPTOP=0
-[ "${1:-}" = "--laptop" ] && LAPTOP=1
+BROWSER=auto
+WEB_DIR="${WEB_DIR:-$REPO/../web}"
+WEB_REPO="${WEB_REPO:-https://github.com/Loupax/web.git}"
+for a in "$@"; do
+	case "$a" in
+		--laptop) LAPTOP=1 ;;
+		--browser) BROWSER=yes ;;
+		--no-browser) BROWSER=no ;;
+		*) echo "usage: $0 [--laptop] [--browser|--no-browser]" >&2; exit 2 ;;
+	esac
+done
+# By default, follow the meta-package's `browser` USE flag.
+if [ "$BROWSER" = auto ]; then
+	if portageq has_version / 'app-misc/loupax-desktop[browser]' 2>/dev/null; then
+		BROWSER=yes
+	else
+		BROWSER=no
+	fi
+fi
 
 say()  { echo ">>> $*"; }
 warn() { echo "!!! $*" >&2; }
@@ -79,6 +102,19 @@ done
 if [ "$LAPTOP" -eq 1 ]; then
 	sudo rc-update add acpid default
 	sudo rc-update add tlp default
+fi
+
+# --- browser ---
+if [ "$BROWSER" = yes ]; then
+	if [ ! -d "$WEB_DIR/.git" ]; then
+		say "cloning $WEB_REPO -> $WEB_DIR"
+		git clone "$WEB_REPO" "$WEB_DIR"
+	fi
+	say "building and installing web (this can take a long time)"
+	"$WEB_DIR/install.sh"
+	"$WEB_DIR/plugins/install.sh"
+	# Never overwrites an existing init.js (exits 1 if there is one).
+	"$WEB_DIR/init-profile.sh" || say "profile already initialised, left as is"
 fi
 
 cat <<EOF

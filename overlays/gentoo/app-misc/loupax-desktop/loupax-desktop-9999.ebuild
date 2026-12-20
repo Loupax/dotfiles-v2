@@ -49,9 +49,12 @@ RDEPEND+="
 	media-fonts/nerdfonts[0xproto]
 	media-fonts/vt323
 "
-# Runtime libraries for the browser (USE=-browser to skip, e.g. on a Pi)
+# The `web` browser (built by post-install.sh, not Portage): its toolchain and
+# runtime libraries. USE=-browser to skip, e.g. on a Pi.
 RDEPEND+="
 	browser? (
+		|| ( dev-lang/rust dev-lang/rust-bin )
+		dev-vcs/git
 		dev-libs/nspr
 		dev-libs/nss
 		net-print/cups

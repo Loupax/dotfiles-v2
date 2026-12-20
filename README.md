@@ -157,8 +157,15 @@ Machines today:
 |---|---|
 | `laptop` | Pulls in `wlopm`, `acpid`, `tlp`, `elogind`. Installs `/etc/acpi/events/lid`, `/etc/acpi/lid.sh` (screen off on lid close, no suspend) and `/etc/tlp.d/00-battery-tuning.conf`. |
 | `nvidia` | Pulls in `x11-drivers/nvidia-drivers`. |
-| `browser` (default on) | Pulls in `nspr`, `nss`, `cups` for the browser. |
+| `browser` (default on) | Pulls in `rust`, `git`, `nspr`, `nss`, `cups` for the `web` browser. `post-install.sh` then builds and installs `web` itself (see below). |
 | `webfonts` (default on) | Pulls in `noto`, `noto-emoji`, `noto-cjk`, `dejavu`, `inter`: several GB of downloads. |
+
+The `web` browser (`Loupax/web`, expected at `../web`, cloned if missing) is
+built by `post-install.sh` rather than Portage, because its build downloads
+CEF and installs into `~/.local`. The script runs `install.sh`,
+`plugins/install.sh` and `init-profile.sh` when the meta-package was built with
+`browser`; force it with `--browser` or skip it with `--no-browser`. It does
+not set `web` as the default browser (`../web/set-default-browser.sh` does).
 
 On a small machine, turn the heavy ones off in its `package.use`:
 `app-misc/loupax-desktop -webfonts -browser`.
