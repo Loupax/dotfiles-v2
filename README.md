@@ -157,6 +157,11 @@ Machines today:
 |---|---|
 | `laptop` | Pulls in `wlopm`, `acpid`, `tlp`, `elogind`. Installs `/etc/acpi/events/lid`, `/etc/acpi/lid.sh` (screen off on lid close, no suspend) and `/etc/tlp.d/00-battery-tuning.conf`. |
 | `nvidia` | Pulls in `x11-drivers/nvidia-drivers`. |
+| `browser` (default on) | Pulls in `nspr`, `nss`, `cups` for the browser. |
+| `webfonts` (default on) | Pulls in `noto`, `noto-emoji`, `noto-cjk`, `dejavu`, `inter`: several GB of downloads. |
+
+On a small machine, turn the heavy ones off in its `package.use`:
+`app-misc/loupax-desktop -webfonts -browser`.
 
 `gui-apps/someblocks` has a `battery` flag (default on) that controls the
 battery block in the bar.

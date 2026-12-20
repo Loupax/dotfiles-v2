@@ -10,7 +10,7 @@ S="${WORKDIR}"
 LICENSE="metapackage"
 SLOT="0"
 KEYWORDS=""
-IUSE="laptop nvidia"
+IUSE="laptop nvidia +browser +webfonts"
 
 # Window manager stack (this overlay)
 RDEPEND="
@@ -44,22 +44,28 @@ RDEPEND+="
 	dev-util/github-cli
 	app-misc/vifm
 "
-# Fonts: 0xProto Nerd Font (somebar/someblocks glyphs), VT323 (tofi), plus
-# Noto/DejaVu/Inter for web pages
+# Fonts: 0xProto Nerd Font (somebar/someblocks glyphs), VT323 (tofi)
 RDEPEND+="
 	media-fonts/nerdfonts[0xproto]
 	media-fonts/vt323
-	media-fonts/noto
-	media-fonts/noto-emoji
-	media-fonts/noto-cjk
-	media-fonts/dejavu
-	media-fonts/inter
 "
-# Runtime libraries for the browser
+# Runtime libraries for the browser (USE=-browser to skip, e.g. on a Pi)
 RDEPEND+="
-	dev-libs/nspr
-	dev-libs/nss
-	net-print/cups
+	browser? (
+		dev-libs/nspr
+		dev-libs/nss
+		net-print/cups
+	)
+"
+# Web fonts, several GB of downloads (USE=-webfonts to skip)
+RDEPEND+="
+	webfonts? (
+		media-fonts/noto
+		media-fonts/noto-emoji
+		media-fonts/noto-cjk
+		media-fonts/dejavu
+		media-fonts/inter
+	)
 "
 RDEPEND+="
 	laptop? (
