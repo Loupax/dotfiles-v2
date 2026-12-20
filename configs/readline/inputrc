@@ -1,0 +1,7 @@
+# Keep the system defaults (a user ~/.inputrc replaces /etc/inputrc otherwise).
+$include /etc/inputrc
+
+# Alt-Up / Alt-Down: walk the history, matching what is already typed
+# (prefix search). Empty line = plain history walk.
+"\e[1;3A": history-search-backward
+"\e[1;3B": history-search-forward

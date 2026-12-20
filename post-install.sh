@@ -65,6 +65,7 @@ link() {
 
 # --- user configs ---
 link "$CFG/bash/bashrc"                    "$HOME/.bashrc"
+link "$CFG/readline/inputrc"               "$HOME/.inputrc"
 link "$CFG/tmux/tmux.conf"                 "$HOME/.config/tmux/tmux.conf"
 link "$CFG/foot/foot.ini"                 "$HOME/.config/foot/foot.ini"
 link "$CFG/tofi"                           "$HOME/.config/tofi"

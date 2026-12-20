@@ -45,7 +45,7 @@ configs/
     machines/<machine>/        per-machine files, see "Machines"
   dwl/                       startdwl session launcher, .desktop entry,
                              env.example, wallpaper
-  bash/ foot/ tmux/ tofi/ vifm/   app configs (symlinked into $HOME by post-install.sh)
+  bash/ foot/ readline/ tmux/ tofi/ vifm/   app configs (symlinked into $HOME by post-install.sh)
   scripts/ sessionizer/      helper scripts (symlinked into ~/.local/bin)
   acpi/ tlp/                 laptop-only /etc files (installed by the
                              meta-package with USE=laptop)
