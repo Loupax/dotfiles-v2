@@ -119,8 +119,10 @@ sync GURU).
    Then **log out and back in** so the new groups apply. Still manual:
    - NVIDIA: if the cursor glitches, add `export WLR_NO_HARDWARE_CURSORS=1`
      to `~/.config/dwl/env`.
-   - Sound: the PipeWire user service (`pipewire-session`) is not in the
-     repo yet; see [What is not automated yet](#what-is-not-automated-yet).
+   - Sound: `post-install.sh` enables PipeWire's own OpenRC user services
+     (`pipewire`, `pipewire-pulse`, `wireplumber`). If there is no sound
+     after login, run `rc-service --user pipewire-pulse start` (and
+     `wireplumber`) and check `wpctl status`.
 
 8. **Start the session** from a TTY: `startdwl` (installed to `/usr/bin` by
    the meta-package), or pick "dwl" in a display manager (`dwl.desktop` comes
@@ -195,9 +197,8 @@ battery block in the bar.
 - **Ebuild dependencies can't name a repository.** Write `gui-wm/dwl`,
   not `gui-wm/dwl::loupax-wm`. The `::repo` form only works on the
   command line and in `/etc/portage` files.
-- `waylock` is packaged but not in the meta-package yet (deferred; see
-  `SETUP-LOG.md`). Its Zig dependencies are why it has a real `Manifest`
-  and why `package.mask` forces `dev-lang/zig-bin`.
+- `waylock`'s Zig dependencies are why it has a real `Manifest` and why
+  `package.mask` forces `dev-lang/zig-bin`.
 
 ## Testing changes without a Gentoo box
 
@@ -233,7 +234,7 @@ full emerge output is saved to `~/.cache/loupax-dotfiles/emerge-pretend-<machine
 - **nvidia-drivers flags:** `kernel-open` no longer exists. The open
   kernel modules are always used, which suits Turing and newer cards.
 - **No elogind/systemd session bus:** `startdwl` wraps dwl in
-  `dbus-run-session`, and PipeWire runs in its own user service. Don't
+  `dbus-run-session`, and PipeWire runs as OpenRC user services. Don't
   "fix" this by launching PipeWire from `startdwl`; keeping audio
   independent of the compositor was a deliberate choice.
 - **`XDG_RUNTIME_DIR`** has to exist. elogind provides it on the laptop.
@@ -264,12 +265,7 @@ full emerge output is saved to `~/.cache/loupax-dotfiles/emerge-pretend-<machine
 
 - **Making `post-install.sh` part of emerge:** it is a manual script because
   Portage has no notion of the human user. See `TODO.md`.
-- **The `pipewire-session` OpenRC user service**
-  (`~/.config/rc/init.d/pipewire-session`, enabled with
-  `rc-update --user add pipewire-session default`). It exists on the
-  laptop but isn't in this repo yet. Its design is described under
-  "Sound" in `SETUP-LOG.md`.
-- **foot config** (`~/.config/foot/`): not in the repo yet.
+- **foot themes** (`~/.config/foot/themes/`): not in the repo yet; only `foot.ini` is.
 - **Base system:** kernel, bootloader, `make.conf` (`MAKEOPTS`, global
   `USE`), users. These are per-machine by nature.
 

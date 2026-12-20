@@ -7,6 +7,7 @@
 #   - links the user configs into $HOME (bashrc, tmux, tofi, vifm, scripts)
 #   - creates ~/Pictures/Screenshots and ~/Videos/Screencaps
 #   - creates ~/.config/dwl (real dir) with env copied from env.example
+#   - enables the PipeWire user services (pipewire, pipewire-pulse, wireplumber)
 #   - enables seatd, adds you to the seat/pipewire groups (uses sudo)
 #   - with --laptop: enables acpid and tlp
 #   - browser: if app-misc/loupax-desktop was built with USE=browser (or
@@ -89,6 +90,14 @@ fi
 # Screenshot keybind (Mod+Ctrl+4) tees into this; it fails silently without it.
 mkdir -p "$HOME/Pictures/Screenshots" "$HOME/Videos/Screencaps"
 
+# --- audio: PipeWire as OpenRC *user* services (shipped by media-video/pipewire
+# in /etc/user/init.d), so sound doesn't depend on the compositor ---
+mkdir -p "$HOME/.config/rc/runlevels/default"
+for svc in pipewire pipewire-pulse wireplumber; do
+	rc-update --user add "$svc" default >/dev/null 2>&1 || true
+	rc-service --user "$svc" start >/dev/null 2>&1 || warn "could not start user service $svc"
+done
+
 # --- system services / groups (sudo) ---
 say "enabling services and groups (sudo)"
 sudo rc-update add seatd default
@@ -122,6 +131,5 @@ cat <<EOF
 Done. Still manual:
   - log out and back in so the new groups apply
   - NVIDIA: add nvidia-drm.modeset=1 nvidia-drm.fbdev=1 to the kernel cmdline
-  - sound: the pipewire-session OpenRC user service isn't in the repo yet
   - then run: startdwl   (from a TTY)
 EOF

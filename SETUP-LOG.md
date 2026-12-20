@@ -602,3 +602,10 @@ Provisioned with `bootstrap.sh` + `emerge app-misc/loupax-desktop`, then:
   `package.mask` forces `zig-bin:0.16`, and `gui-apps/waylock` is in the
   meta-package. The fork's `build.zig` installs `lock-session`. Not yet
   built for real on this machine.
+- **Sound (fresh install):** nothing was running PipeWire. The old
+  hand-written `pipewire-session` user service was never saved in the repo;
+  it is not needed, because `media-video/pipewire` ships OpenRC user services
+  in `/etc/user/init.d` (`pipewire`, `pipewire-pulse`, `wireplumber`, `dbus`).
+  `post-install.sh` creates `~/.config/rc/runlevels/default` (the user
+  runlevel must exist or `rc-update --user` rejects it), adds the three
+  services and starts them.
