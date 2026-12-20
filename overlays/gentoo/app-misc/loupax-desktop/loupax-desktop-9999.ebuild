@@ -48,6 +48,12 @@ RDEPEND+="
 	media-fonts/nerdfonts[0xproto]
 	media-fonts/vt323
 "
+# Runtime libraries for the browser
+RDEPEND+="
+	dev-libs/nspr
+	dev-libs/nss
+	net-print/cups
+"
 RDEPEND+="
 	laptop? (
 		gui-apps/wlopm
