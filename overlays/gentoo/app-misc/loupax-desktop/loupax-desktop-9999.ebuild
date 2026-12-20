@@ -59,20 +59,24 @@ RDEPEND+="
 "
 
 src_install() {
+	# files/ holds symlinks into configs/; doins would install them as
+	# (dangling) symlinks, so dereference them first.
+	cp -rL "${FILESDIR}" "${T}"/files || die
+
 	# Session launcher, system-wide so no $HOME links. The wayland-sessions
 	# entry (Exec=startdwl) comes from gui-wm/dwl itself.
-	dobin "${FILESDIR}"/startdwl
+	dobin "${T}"/files/startdwl
 	# Default wallpaper; startdwl prefers ~/.config/dwl/wallpaper.png
 	insinto /usr/share/loupax-desktop
-	doins "${FILESDIR}"/wallpaper.png
+	doins "${T}"/files/wallpaper.png
 
 	if use laptop; then
 		insinto /etc/acpi/events
-		newins "${FILESDIR}"/acpi-lid-event lid
+		newins "${T}"/files/acpi-lid-event lid
 		exeinto /etc/acpi
-		newexe "${FILESDIR}"/acpi-lid.sh lid.sh
+		newexe "${T}"/files/acpi-lid.sh lid.sh
 		insinto /etc/tlp.d
-		doins "${FILESDIR}"/00-battery-tuning.conf
+		doins "${T}"/files/00-battery-tuning.conf
 	fi
 }
 
