@@ -83,7 +83,10 @@ RDEPEND+="
 		sys-power/tlp
 		sys-auth/elogind
 	)
-	nvidia? ( x11-drivers/nvidia-drivers )
+	nvidia? (
+		x11-drivers/nvidia-drivers
+		sys-process/nvtop
+	)
 "
 
 src_install() {
