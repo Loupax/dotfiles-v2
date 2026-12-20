@@ -45,7 +45,7 @@ configs/
     machines/<machine>/        per-machine files, see "Machines"
   dwl/                       startdwl session launcher, .desktop entry,
                              env.example, wallpaper
-  bash/ tmux/ tofi/ vifm/    app configs (symlinked into $HOME by hand)
+  bash/ tmux/ tofi/ vifm/    app configs (symlinked into $HOME by post-install.sh)
   scripts/ sessionizer/      helper scripts (symlinked into ~/.local/bin)
   acpi/ tlp/                 laptop-only /etc files (installed by the
                              meta-package with USE=laptop)
@@ -54,7 +54,9 @@ packages/<name>/             per-package personal config (config.h etc.)
 overlays/gentoo/             the Portage overlay, repo name "loupax-wm"
   <category>/<pkg>           symlinks into packages/<name>/packaging/gentoo
   app-misc/loupax-desktop/   meta-package that pulls in the whole desktop
+  media-fonts/vt323/         VT323 font (not packaged in Gentoo)
 tests/emerge-pretend.sh      dependency-resolution test in a Gentoo container
+post-install.sh              manual post-emerge setup ($HOME links, services)
 SETUP-LOG.md                 history of every manual system change + why
 TODO.md                      design plan for automating the $HOME symlinks
 ```
@@ -98,31 +100,31 @@ sync GURU).
    sudo emerge -av app-misc/loupax-desktop
    ```
 
-6. **One-time steps** (also printed by the meta-package after merging):
+6. **Reboot** so the NVIDIA kernel module replaces nouveau (NVIDIA machines).
+   Without it dwl fails with `Failed to initialize EGL`. `lspci -k` should
+   then show `Kernel driver in use: nvidia`.
+
+7. **Post-install** (as your normal user, not root):
    ```sh
-   sudo rc-update add seatd default && sudo rc-service seatd start
-   sudo usermod -aG seat,pipewire "$USER"        # then log out and back in
-   # laptop only:
-   sudo rc-update add acpid default && sudo rc-update add tlp default
+   ./post-install.sh            # add --laptop on a laptop
    ```
-   - NVIDIA: add `nvidia-drm.modeset=1 nvidia-drm.fbdev=1` to the kernel
-     command line.
+   It links the user configs into `$HOME`, creates `~/Pictures/Screenshots`
+   and `~/Videos/Screencaps`, creates `~/.config/dwl/env` from
+   `env.example`, enables `seatd`, and adds you to the `seat` and `pipewire`
+   groups (plus `acpid`/`tlp` with `--laptop`). It never overwrites an
+   existing file; it warns and skips. `~/.config/dwl` stays a **real
+   directory** with only `wallpaper.png` symlinked in, so the machine-local
+   `env` never ends up inside the git tree.
+
+   Then **log out and back in** so the new groups apply. Still manual:
+   - NVIDIA: if the cursor glitches, add `export WLR_NO_HARDWARE_CURSORS=1`
+     to `~/.config/dwl/env`.
    - Sound: the PipeWire user service (`pipewire-session`) is not in the
      repo yet; see [What is not automated yet](#what-is-not-automated-yet).
 
-7. **Link the user configs** into `$HOME`. This part is still manual; the
-   full list is the "Current inventory" table in [`TODO.md`](TODO.md).
-   Then create the machine-local env file:
-   ```sh
-   mkdir -p ~/.config/dwl
-   cp ~/src/dotfiles-v2/configs/dwl/env.example ~/.config/dwl/env
-   ```
-   `~/.config/dwl` must be a **real directory** with only `wallpaper.png`
-   symlinked in, never a symlink to `configs/dwl/`. Otherwise the
-   machine-local `env` file would end up inside the git tree.
-
-8. **Start the session** from a TTY: `startdwl`, or pick "dwl" in a
-   display manager (`configs/dwl/dwl.desktop`).
+8. **Start the session** from a TTY: `startdwl` (installed to `/usr/bin` by
+   the meta-package), or pick "dwl" in a display manager (`dwl.desktop` comes
+   from `gui-wm/dwl`).
 
 ## Machines
 
@@ -223,7 +225,12 @@ full emerge output is saved to `~/.cache/loupax-dotfiles/emerge-pretend-<machine
   "fix" this by launching PipeWire from `startdwl`; keeping audio
   independent of the compositor was a deliberate choice.
 - **`XDG_RUNTIME_DIR`** has to exist. elogind provides it on the laptop.
-  Without elogind, see "First successful boot" in `SETUP-LOG.md`.
+  Without it, `startdwl` falls back to `/run/user/<uid>` if writable, else a
+  private `/tmp/xdg-runtime-<uid>` (mode 0700).
+- **Fonts:** `0xProto Nerd Font Mono` (bar) comes from `media-fonts/nerdfonts`
+  (GURU, `~amd64`, `USE=0xproto`); `VT323` (tofi) from this overlay's
+  `media-fonts/vt323`. Both are pulled in by the meta-package.
+- **`lock-session`** (Ctrl+Alt+L) is not packaged yet; waylock is deferred.
 - **swaybg only loads PNG** (built without `gdk-pixbuf`), which is why the
   wallpaper is a `.png`.
 - **CONFIG_PROTECT:** the laptop's `/etc` files are protected config. On a
@@ -232,9 +239,8 @@ full emerge output is saved to `~/.cache/loupax-dotfiles/emerge-pretend-<machine
 
 ## What is not automated yet
 
-- **`$HOME` symlinks:** bashrc, tmux, tofi, vifm, scripts, `startdwl`, the
-  `.desktop` entry. See the inventory table and open design questions in
-  `TODO.md`.
+- **Making `post-install.sh` part of emerge:** it is a manual script because
+  Portage has no notion of the human user. See `TODO.md`.
 - **The `pipewire-session` OpenRC user service**
   (`~/.config/rc/init.d/pipewire-session`, enabled with
   `rc-update --user add pipewire-session default`). It exists on the

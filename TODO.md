@@ -5,7 +5,12 @@ that, on `emerge`, wires every file under `configs/` into its real location —
 so provisioning a fresh machine (or re-provisioning this one) is `emerge
 loupax-dotfiles` instead of replaying `SETUP-LOG.md` by hand.
 
-Not started yet — this is the planning doc. Work through the open questions
+Partly done: `post-install.sh` now does the `$HOME` links by hand-run script,
+and the meta-package installs `startdwl` and the wallpaper system-wide. What
+remains is making the `$HOME` part happen on emerge (this doc). The inventory
+below predates that; `startdwl` and `dwl.desktop` are no longer linked.
+
+Not an ebuild yet — this is the planning doc. Work through the open questions
 together before writing any ebuild code.
 
 ## Current inventory — every symlink that exists today, made by hand

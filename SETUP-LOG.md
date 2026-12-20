@@ -571,3 +571,23 @@ emerge -av app-misc/loupax-desktop
   on its own; `USE=-truetype emerge -1 dev-python/pillow` breaks it.
 - Not covered: `$HOME` dotfile symlinks (TODO.md), the
   `~/.config/rc/init.d/pipewire-session` user service (not in the repo yet).
+
+## Fresh install on the desktop (emerge-bootstrap branch)
+
+Provisioned with `bootstrap.sh` + `emerge app-misc/loupax-desktop`, then:
+
+- **USE flags** added to `package.use/loupax-wm`: `mesa[wayland]`,
+  `gtk[wayland]`, `ffmpeg-compat[x264]` (wf-recorder now pulls
+  `ffmpeg-compat`).
+- **Collision:** the meta-package also installed `dwl.desktop`, which
+  `gui-wm/dwl` already owns. Removed it from the meta-package.
+- **`startdwl`:** `XDG_RUNTIME_DIR must be set` (no elogind). `startdwl` now
+  creates a private runtime dir itself.
+- **`/run/seatd.sock` permission denied:** `post-install.sh` had added the
+  user to `seat`, but the session predated it. Needed a fresh login.
+- **`Failed to initialize EGL`:** nouveau was still bound to the GPU; the
+  nvidia modules only replaced it after a reboot.
+- **Screenshots:** Mod+Ctrl+4 tees into `~/Pictures/Screenshots`, which did
+  not exist. `post-install.sh` creates it.
+- **Fonts:** added `media-fonts/nerdfonts[0xproto]` (GURU, `~amd64`) and a
+  new overlay package `media-fonts/vt323`.
