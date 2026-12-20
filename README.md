@@ -157,7 +157,7 @@ Machines today:
 |---|---|
 | `laptop` | Pulls in `wlopm`, `acpid`, `tlp`, `elogind`. Installs `/etc/acpi/events/lid`, `/etc/acpi/lid.sh` (screen off on lid close, no suspend) and `/etc/tlp.d/00-battery-tuning.conf`. |
 | `nvidia` | Pulls in `x11-drivers/nvidia-drivers`. |
-| `browser` (default on) | Pulls in `rust`, `git`, `nspr`, `nss`, `cups` for the `web` browser. `post-install.sh` then builds and installs `web` itself (see below). |
+| `browser` (default on) | Pulls in `rust`, `nspr`, `nss`, `cups` for the `web` browser. `post-install.sh` then builds and installs `web` itself (see below). |
 | `webfonts` (default on) | Pulls in `noto`, `noto-emoji`, `noto-cjk`, `dejavu`, `inter`: several GB of downloads. |
 
 The `web` browser (`Loupax/web`, expected at `../web`, cloned if missing) is

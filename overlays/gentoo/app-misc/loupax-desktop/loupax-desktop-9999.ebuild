@@ -42,6 +42,8 @@ RDEPEND+="
 	app-misc/tmux
 	app-shells/fzf
 	dev-util/github-cli
+	dev-vcs/git
+	app-editors/neovim
 	app-misc/vifm
 "
 # Fonts: 0xProto Nerd Font (somebar/someblocks glyphs), VT323 (tofi)
@@ -54,7 +56,6 @@ RDEPEND+="
 RDEPEND+="
 	browser? (
 		|| ( dev-lang/rust dev-lang/rust-bin )
-		dev-vcs/git
 		dev-libs/nspr
 		dev-libs/nss
 		net-print/cups
