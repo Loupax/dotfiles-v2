@@ -18,6 +18,7 @@ RDEPEND="
 	gui-apps/somebar
 	gui-apps/someblocks
 	gui-apps/tofi
+	gui-apps/waylock
 "
 # Session plumbing: seat daemon, session bus, sound
 RDEPEND+="

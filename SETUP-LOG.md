@@ -596,3 +596,9 @@ Provisioned with `bootstrap.sh` + `emerge app-misc/loupax-desktop`, then:
   `ffmpeg-compat[vpx,pulseaudio]` so audio + libvpx-vp9 work.
 - **foot:** added `configs/foot/foot.ini` (0xProto Nerd Font Mono), linked by
   `post-install.sh`.
+- **waylock:** the earlier build failures were a wrong Zig slot, not a bug in
+  the fork: `Loupax/waylock` targets Zig 0.16 (`captureStdOut(.{})` is the
+  0.16 API). The ebuild now uses `ZIG_SLOT=0.16` (sed hack removed),
+  `package.mask` forces `zig-bin:0.16`, and `gui-apps/waylock` is in the
+  meta-package. The fork's `build.zig` installs `lock-session`. Not yet
+  built for real on this machine.

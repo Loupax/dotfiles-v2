@@ -236,7 +236,12 @@ full emerge output is saved to `~/.cache/loupax-dotfiles/emerge-pretend-<machine
   `emerge -avuDN app-misc/loupax-desktop` to rebuild them.
 - **`pactl`** is not installed (PipeWire's pulse server doesn't ship it), so
   the bar's volume block only refreshes on its timer, not on change.
-- **`lock-session`** (Ctrl+Alt+L) is not packaged yet; waylock is deferred.
+- **waylock / `lock-session`** (Ctrl+Alt+L): the `Loupax/waylock` fork targets
+  Zig 0.16, so the ebuild uses `ZIG_SLOT=0.16` with prebuilt `zig-bin`. The
+  fork installs `lock-session` itself. Video backgrounds need `ffmpeg`/`ffprobe`
+  (not installed; `ffmpeg-compat` doesn't ship them), but a raw `.bgra` file
+  via `WAYLOCK_VIDEO` needs neither. waylock is setuid root; killing it
+  crashes dwl by design (see the ebuild's post-install notes).
 - **swaybg only loads PNG** (built without `gdk-pixbuf`), which is why the
   wallpaper is a `.png`.
 - **CONFIG_PROTECT:** the laptop's `/etc` files are protected config. On a
