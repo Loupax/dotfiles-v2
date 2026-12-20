@@ -583,19 +583,19 @@ Provisioned with `bootstrap.sh` + `emerge app-misc/loupax-desktop`, then:
   `gui-wm/dwl` already owns. Removed it from the meta-package.
 - **`startdwl`:** `XDG_RUNTIME_DIR must be set` (no elogind). `startdwl` now
   creates a private runtime dir itself.
-- **`/run/seatd.sock` permission denied:** `post-install.sh` had added the
+- **`/run/seatd.sock` permission denied:** `user-setup.sh` had added the
   user to `seat`, but the session predated it. Needed a fresh login.
 - **`Failed to initialize EGL`:** nouveau was still bound to the GPU; the
   nvidia modules only replaced it after a reboot.
 - **Screenshots:** Mod+Ctrl+4 tees into `~/Pictures/Screenshots`, which did
-  not exist. `post-install.sh` creates it.
+  not exist. `user-setup.sh` creates it.
 - **Fonts:** added `media-fonts/nerdfonts[0xproto]` (GURU, `~amd64`) and a
   new overlay package `media-fonts/vt323`.
 - **recorder:** script called `~/bin/wf-recorder` (old v1 path); now plain
   `wf-recorder`. Enabled `wf-recorder[pulseaudio]` and
   `ffmpeg-compat[vpx,pulseaudio]` so audio + libvpx-vp9 work.
 - **foot:** added `configs/foot/foot.ini` (0xProto Nerd Font Mono), linked by
-  `post-install.sh`.
+  `user-setup.sh`.
 - **waylock:** the earlier build failures were a wrong Zig slot, not a bug in
   the fork: `Loupax/waylock` targets Zig 0.16 (`captureStdOut(.{})` is the
   0.16 API). The ebuild now uses `ZIG_SLOT=0.16` (sed hack removed),
@@ -606,6 +606,6 @@ Provisioned with `bootstrap.sh` + `emerge app-misc/loupax-desktop`, then:
   hand-written `pipewire-session` user service was never saved in the repo;
   it is not needed, because `media-video/pipewire` ships OpenRC user services
   in `/etc/user/init.d` (`pipewire`, `pipewire-pulse`, `wireplumber`, `dbus`).
-  `post-install.sh` creates `~/.config/rc/runlevels/default` (the user
+  `user-setup.sh` creates `~/.config/rc/runlevels/default` (the user
   runlevel must exist or `rc-update --user` rejects it), adds the three
   services and starts them.

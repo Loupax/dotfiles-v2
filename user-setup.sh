@@ -1,7 +1,7 @@
 #!/bin/bash
-# Manual post-install steps, run AFTER `emerge -av app-misc/loupax-desktop`.
+# Per-user setup (links, services, browser), run AFTER `emerge -av app-misc/loupax-desktop`.
 #
-#     ./post-install.sh [--laptop] [--browser|--no-browser]
+#     ./user-setup.sh [--laptop] [--browser|--no-browser]
 #                                         (as your normal user, not root)
 #
 #   - links the user configs into $HOME (bashrc, tmux, tofi, vifm, scripts)

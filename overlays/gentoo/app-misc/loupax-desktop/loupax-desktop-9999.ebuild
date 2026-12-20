@@ -56,7 +56,7 @@ RDEPEND+="
 	media-fonts/nerdfonts[0xproto]
 	media-fonts/vt323
 "
-# The `web` browser (built by post-install.sh, not Portage): its toolchain and
+# The `web` browser (built by user-setup.sh, not Portage): its toolchain and
 # runtime libraries. USE=-browser to skip, e.g. on a Pi.
 RDEPEND+="
 	browser? (

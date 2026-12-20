@@ -45,7 +45,7 @@ configs/
     machines/<machine>/        per-machine files, see "Machines"
   dwl/                       startdwl session launcher, .desktop entry,
                              env.example, wallpaper
-  bash/ foot/ readline/ tmux/ tofi/ vifm/   app configs (symlinked into $HOME by post-install.sh)
+  bash/ foot/ readline/ tmux/ tofi/ vifm/   app configs (symlinked into $HOME by user-setup.sh)
   scripts/ sessionizer/      helper scripts (symlinked into ~/.local/bin)
   acpi/ tlp/                 laptop-only /etc files (installed by the
                              meta-package with USE=laptop)
@@ -56,7 +56,7 @@ overlays/gentoo/             the Portage overlay, repo name "loupax-wm"
   app-misc/loupax-desktop/   meta-package that pulls in the whole desktop
   media-fonts/vt323/         VT323 font (not packaged in Gentoo)
 tests/emerge-pretend.sh      dependency-resolution test in a Gentoo container
-post-install.sh              manual post-emerge setup ($HOME links, services)
+user-setup.sh              manual post-emerge setup ($HOME links, services)
 SETUP-LOG.md                 history of every manual system change + why
 TODO.md                      design plan for automating the $HOME symlinks
 ```
@@ -106,7 +106,7 @@ sync GURU).
 
 7. **Post-install** (as your normal user, not root):
    ```sh
-   ./post-install.sh            # add --laptop on a laptop
+   ./user-setup.sh            # add --laptop on a laptop
    ```
    It links the user configs into `$HOME`, creates `~/Pictures/Screenshots`
    and `~/Videos/Screencaps`, creates `~/.config/dwl/env` from
@@ -119,7 +119,7 @@ sync GURU).
    Then **log out and back in** so the new groups apply. Still manual:
    - NVIDIA: if the cursor glitches, add `export WLR_NO_HARDWARE_CURSORS=1`
      to `~/.config/dwl/env`.
-   - Sound: `post-install.sh` enables PipeWire's own OpenRC user services
+   - Sound: `user-setup.sh` enables PipeWire's own OpenRC user services
      (`pipewire`, `pipewire-pulse`, `wireplumber`). If there is no sound
      after login, run `rc-service --user pipewire-pulse start` (and
      `wireplumber`) and check `wpctl status`.
@@ -159,11 +159,11 @@ Machines today:
 |---|---|
 | `laptop` | Pulls in `wlopm`, `acpid`, `tlp`, `elogind`. Installs `/etc/acpi/events/lid`, `/etc/acpi/lid.sh` (screen off on lid close, no suspend) and `/etc/tlp.d/00-battery-tuning.conf`. |
 | `nvidia` | Pulls in `x11-drivers/nvidia-drivers` and `nvtop`. |
-| `browser` (default on) | Pulls in `rust`, `nspr`, `nss`, `cups` for the `web` browser. `post-install.sh` then builds and installs `web` itself (see below). |
+| `browser` (default on) | Pulls in `rust`, `nspr`, `nss`, `cups` for the `web` browser. `user-setup.sh` then builds and installs `web` itself (see below). |
 | `webfonts` (default on) | Pulls in `noto`, `noto-emoji`, `noto-cjk`, `dejavu`, `inter`: several GB of downloads. |
 
 The `web` browser (`Loupax/web`, expected at `../web`, cloned if missing) is
-built by `post-install.sh` rather than Portage, because its build downloads
+built by `user-setup.sh` rather than Portage, because its build downloads
 CEF and installs into `~/.local`. The script runs `install.sh`,
 `plugins/install.sh` and `init-profile.sh` when the meta-package was built with
 `browser`; force it with `--browser` or skip it with `--no-browser`. It does
@@ -263,7 +263,7 @@ full emerge output is saved to `~/.cache/loupax-dotfiles/emerge-pretend-<machine
 
 ## What is not automated yet
 
-- **Making `post-install.sh` part of emerge:** it is a manual script because
+- **Making `user-setup.sh` part of emerge:** it is a manual script because
   Portage has no notion of the human user. See `TODO.md`.
 - **foot themes** (`~/.config/foot/themes/`): not in the repo yet; only `foot.ini` is.
 - **Base system:** kernel, bootloader, `make.conf` (`MAKEOPTS`, global

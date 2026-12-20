@@ -5,7 +5,7 @@ that, on `emerge`, wires every file under `configs/` into its real location —
 so provisioning a fresh machine (or re-provisioning this one) is `emerge
 loupax-dotfiles` instead of replaying `SETUP-LOG.md` by hand.
 
-Partly done: `post-install.sh` now does the `$HOME` links by hand-run script,
+Partly done: `user-setup.sh` now does the `$HOME` links by hand-run script,
 and the meta-package installs `startdwl` and the wallpaper system-wide. What
 remains is making the `$HOME` part happen on emerge (this doc). The inventory
 below predates that; `startdwl` and `dwl.desktop` are no longer linked.
@@ -52,7 +52,7 @@ Deliberate non-symlinks (need to stay this way, ebuild must not touch them):
 Known gap, not yet migrated into `configs/` at all:
 
 - `~/.config/foot/themes/` — `foot.ini` is now tracked in `configs/foot/`
-  and linked by `post-install.sh`; themes are still not migrated. Decide: pull it into `configs/foot/`
+  and linked by `user-setup.sh`; themes are still not migrated. Decide: pull it into `configs/foot/`
   as part of this work, or leave it out of the ebuild's scope for now and
   keep it a manual TODO.
 
