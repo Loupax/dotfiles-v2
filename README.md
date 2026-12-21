@@ -243,7 +243,7 @@ stay independent: nothing fails on blobby when the desktop is off.
 2. Serve the packages:
 
    ```sh
-   sudo install -m 755 binhost/binhost.initd /etc/init.d/loupax-binhost
+   sudo install -m 755 binhost/binhost-blobby.initd /etc/init.d/loupax-binhost
    sudo rc-update add loupax-binhost default
    sudo rc-service loupax-binhost start
    ```
