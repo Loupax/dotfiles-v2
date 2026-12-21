@@ -1,0 +1,35 @@
+# Machine-independent USE for the dwl stack. Machine-specific bits
+# (VIDEO_CARDS, laptop/nvidia) live in machines/<name>/package.use and are
+# linked in by bootstrap.sh as package.use/loupax-machine.
+
+# somebar text rendering (pango)
+media-libs/freetype harfbuzz
+
+# Xwayland: scoped to the stack instead of a global X flag
+gui-wm/dwl::loupax-wm X
+gui-libs/wlroots X
+media-libs/mesa X wayland
+media-libs/libepoxy X
+media-libs/libglvnd X
+
+# seat backend daemon (wlroots[session] only pulls the client lib otherwise)
+sys-auth/seatd server
+
+# swaync / wf-recorder / libnotify / swappy
+gui-libs/gtk4-layer-shell introspection vala
+gui-libs/gtk wayland
+media-video/ffmpeg x264
+media-video/ffmpeg-compat x264
+x11-libs/gtk+ X
+x11-libs/cairo X
+
+# PipeWire as the sound server (wpctl media keys, pulse compat)
+media-video/pipewire dbus sound-server pipewire-alsa bluetooth
+
+# 0xProto Nerd Font Mono: the bar font (somebar + someblocks icons)
+media-fonts/nerdfonts 0xproto
+
+# recorder: wf-recorder -a needs pulse (served by PipeWire), and the script
+# encodes with libvpx-vp9
+gui-apps/wf-recorder pulseaudio
+media-video/ffmpeg-compat vpx pulseaudio

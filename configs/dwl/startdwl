@@ -18,6 +18,20 @@
 
 SELF="$(readlink -f "$0")"
 
+# No elogind/systemd-logind here to create /run/user/<uid>, so fall back to a
+# private per-user dir. Prefer /run/user/<uid> if something provided it.
+if [ -z "$XDG_RUNTIME_DIR" ]; then
+	XDG_RUNTIME_DIR="/run/user/$(id -u)"
+	if [ ! -d "$XDG_RUNTIME_DIR" ] || [ ! -w "$XDG_RUNTIME_DIR" ]; then
+		XDG_RUNTIME_DIR="${TMPDIR:-/tmp}/xdg-runtime-$(id -u)"
+		mkdir -p "$XDG_RUNTIME_DIR" && chmod 0700 "$XDG_RUNTIME_DIR" || {
+			echo "startdwl: cannot create XDG_RUNTIME_DIR" >&2
+			exit 1
+		}
+	fi
+	export XDG_RUNTIME_DIR
+fi
+
 # Source machine-local env vars (not committed to the repo).
 [ -f "$HOME/.config/dwl/env" ] && . "$HOME/.config/dwl/env"
 
@@ -70,7 +84,9 @@ if [ "$1" = "--autostart" ]; then
 		sleep 1
 	done
 
-	swaybg -i "$HOME/.config/dwl/wallpaper.png" -m fill -c 1B2E4D &
+	wallpaper="$HOME/.config/dwl/wallpaper.png"
+	[ -f "$wallpaper" ] || wallpaper=/usr/share/loupax-desktop/wallpaper.png
+	swaybg -i "$wallpaper" -m fill -c 1B2E4D &
 
 	[ -n "$XDG_RUNTIME_DIR" ] && rm -f "$XDG_RUNTIME_DIR"/somebar-*
 

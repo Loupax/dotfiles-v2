@@ -12,7 +12,7 @@ declare -g -r -A ZBS_DEPENDENCIES=(
 	[xkbcommon-0.3.0-VDqIe3K9AQB2fG5ZeRcMC9i7kfrp5m2rWgLrmdNn9azr.tar.gz]='https://codeberg.org/ifreund/zig-xkbcommon/archive/v0.3.0.tar.gz'
 )
 
-ZIG_SLOT="0.15"
+ZIG_SLOT="0.16"
 ZIG_NEEDS_LLVM=1
 inherit zig
 
@@ -47,11 +47,6 @@ src_unpack() {
 
 src_prepare() {
 	zig_src_prepare
-
-	# Zig 0.15.1's std.Build.Step.Run.captureStdOut() takes zero arguments;
-	# this fork's build.zig still calls it with an empty options struct
-	# (written against a different Zig std API version). One-line fix.
-	sed -i 's/scdoc\.captureStdOut(\.{})/scdoc.captureStdOut()/' build.zig || die
 }
 
 src_configure() {
@@ -60,13 +55,24 @@ src_configure() {
 		-Dllvm=true
 		-Dstrip
 		-Dpie
-		-Dman-pages=$(usex man true false)
+		# build.zig runs `scdoc < doc/waylock.1.scd` with a path relative to
+		# the source root, but the zig eclass builds from a separate
+		# BUILD_DIR, so it fails there. The man page is built below instead.
+		-Dman-pages=false
 	)
 	zig_src_configure
 }
 
+src_compile() {
+	zig_src_compile
+	if use man; then
+		scdoc < "${S}"/doc/waylock.1.scd > "${T}"/waylock.1 || die
+	fi
+}
+
 src_install() {
 	zig_src_install
+	use man && doman "${T}"/waylock.1
 
 	# Required for PAM to read /etc/shadow when locking the session.
 	fowners root:root /usr/bin/waylock

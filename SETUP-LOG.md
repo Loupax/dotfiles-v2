@@ -541,3 +541,71 @@ warnings~~ — `usermod -aG pipewire loupax` applied and confirmed active after
 re-login. Bluetooth (USE flag + `bluez` installed back when the pipewire USE
 flags were fixed) still untested — deferred until there's an actual BT
 device around to pair.
+
+## emerge-driven provisioning (2026-12-19)
+
+The `/etc/portage` changes above now live in the repo under
+`configs/portage/` instead of only as prose here, and a fresh machine is:
+
+```
+sudo ./bootstrap.sh <machine>          # laptop | desktop-nvidia
+emerge -av app-misc/loupax-desktop
+```
+
+- `bootstrap.sh` writes `repos.conf/loupax-wm.conf` for wherever the repo is
+  cloned and symlinks `configs/portage/*` into `/etc/portage`. Per-machine
+  files live in `configs/portage/machines/<machine>/`, each named after the
+  `/etc/portage` directory it goes into, linked as `<dir>/loupax-machine`.
+  `VIDEO_CARDS` is set there via `*/* VIDEO_CARDS: ...` rather than in
+  `make.conf`.
+- `app-misc/loupax-desktop` is a meta-package for the whole stack. USE
+  `laptop` adds wlopm/acpid/tlp/elogind and installs the lid handler and TLP
+  drop-in into `/etc` (CONFIG_PROTECTed, so expect `dispatch-conf` on the
+  laptop where these were hand-made symlinks); USE `nvidia` adds
+  nvidia-drivers. someblocks gained USE `battery`.
+- Validated with `emerge --pretend` in a `gentoo/stage3` container (desktop
+  profile) for both machines. Found along the way: ebuild deps can't carry
+  `::repo`; foot is `gui-terms/foot`; nvidia-drivers now needs the
+  `NVIDIA-2025` license and has no `kernel-open` flag. The only blocker left
+  is a docutils/pillow/harfbuzz/glib cycle that the bare desktop profile hits
+  on its own; `USE=-truetype emerge -1 dev-python/pillow` breaks it.
+- Not covered: `$HOME` dotfile symlinks (TODO.md), the
+  `~/.config/rc/init.d/pipewire-session` user service (not in the repo yet).
+
+## Fresh install on the desktop (emerge-bootstrap branch)
+
+Provisioned with `bootstrap.sh` + `emerge app-misc/loupax-desktop`, then:
+
+- **USE flags** added to `package.use/loupax-wm`: `mesa[wayland]`,
+  `gtk[wayland]`, `ffmpeg-compat[x264]` (wf-recorder now pulls
+  `ffmpeg-compat`).
+- **Collision:** the meta-package also installed `dwl.desktop`, which
+  `gui-wm/dwl` already owns. Removed it from the meta-package.
+- **`startdwl`:** `XDG_RUNTIME_DIR must be set` (no elogind). `startdwl` now
+  creates a private runtime dir itself.
+- **`/run/seatd.sock` permission denied:** `user-setup.sh` had added the
+  user to `seat`, but the session predated it. Needed a fresh login.
+- **`Failed to initialize EGL`:** nouveau was still bound to the GPU; the
+  nvidia modules only replaced it after a reboot.
+- **Screenshots:** Mod+Ctrl+4 tees into `~/Pictures/Screenshots`, which did
+  not exist. `user-setup.sh` creates it.
+- **Fonts:** added `media-fonts/nerdfonts[0xproto]` (GURU, `~amd64`) and a
+  new overlay package `media-fonts/vt323`.
+- **recorder:** script called `~/bin/wf-recorder` (old v1 path); now plain
+  `wf-recorder`. Enabled `wf-recorder[pulseaudio]` and
+  `ffmpeg-compat[vpx,pulseaudio]` so audio + libvpx-vp9 work.
+- **foot:** added `configs/foot/foot.ini` (0xProto Nerd Font Mono), linked by
+  `user-setup.sh`.
+- **waylock:** the earlier build failures were a wrong Zig slot, not a bug in
+  the fork: `Loupax/waylock` targets Zig 0.16 (`captureStdOut(.{})` is the
+  0.16 API). The ebuild now uses `ZIG_SLOT=0.16` (sed hack removed),
+  `package.mask` forces `zig-bin:0.16`, and `gui-apps/waylock` is in the
+  meta-package. The fork's `build.zig` installs `lock-session`. Not yet
+  built for real on this machine.
+- **Sound (fresh install):** nothing was running PipeWire. The old
+  hand-written `pipewire-session` user service was never saved in the repo;
+  it is not needed, because `media-video/pipewire` ships OpenRC user services
+  in `/etc/user/init.d` (`pipewire`, `pipewire-pulse`, `wireplumber`, `dbus`).
+  `user-setup.sh` creates `~/.config/rc/runlevels/default` (the user
+  runlevel must exist or `rc-update --user` rejects it), adds the three
+  services and starts them.

@@ -1,0 +1,2 @@
+# Use prebuilt dev-lang/zig-bin for waylock instead of building zig + LLVM.
+dev-lang/zig:0.16
