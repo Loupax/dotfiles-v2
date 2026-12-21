@@ -10,7 +10,7 @@ S="${WORKDIR}"
 LICENSE="metapackage"
 SLOT="0"
 KEYWORDS=""
-IUSE="laptop nvidia +avahi +browser +webfonts"
+IUSE="laptop nvidia +avahi +browser +ssh +webfonts"
 
 # Window manager stack (this overlay)
 RDEPEND="
@@ -76,6 +76,10 @@ RDEPEND+="
 		media-fonts/inter
 	)
 "
+# SSH server: keys from anywhere, passwords only from the LAN
+RDEPEND+="
+	ssh? ( net-misc/openssh )
+"
 # mDNS: reach this machine as <hostname>.local and resolve others
 RDEPEND+="
 	avahi? (
@@ -108,6 +112,11 @@ src_install() {
 	insinto /usr/share/loupax-desktop
 	doins "${T}"/files/wallpaper.png
 
+	if use ssh; then
+		insinto /etc/ssh/sshd_config.d
+		newins "${T}"/files/sshd-loupax.conf 00-loupax.conf
+	fi
+
 	if use laptop; then
 		insinto /etc/acpi/events
 		newins "${T}"/files/acpi-lid-event lid
@@ -119,6 +128,22 @@ src_install() {
 }
 
 pkg_postinst() {
+	# Only on the live system; never reload onto a config sshd rejects
+	if use ssh && [[ -z ${ROOT} ]] && type -P rc-update >/dev/null; then
+		ssh-keygen -A
+		if /usr/sbin/sshd -t; then
+			rc-update add sshd default || ewarn "could not enable sshd"
+			if rc-service sshd status >/dev/null 2>&1; then
+				rc-service sshd reload || ewarn "could not reload sshd"
+			else
+				rc-service sshd start || ewarn "could not start sshd"
+			fi
+		else
+			ewarn "sshd -t failed: sshd was not reloaded, check its config"
+		fi
+		elog "SSH from outside the LAN needs your public key in ~/.ssh/authorized_keys"
+	fi
+
 	if use avahi; then
 		# Resolve .local names; leaves a hosts line that mentions mdns alone
 		local nsswitch="${EROOT}"/etc/nsswitch.conf

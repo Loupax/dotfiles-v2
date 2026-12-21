@@ -161,6 +161,7 @@ Machines today:
 | `nvidia` | Pulls in `x11-drivers/nvidia-drivers` and `nvtop`. |
 | `avahi` (default on) | Pulls in `avahi` and `nss-mdns`. On install it adds `mdns4_minimal` to `hosts:` in `/etc/nsswitch.conf` and enables and starts `avahi-daemon`, so the machine answers as `<hostname>.local` and advertises SSH and SFTP (avahi's own service files). Turning the flag off later does not undo those edits. |
 | `browser` (default on) | Pulls in `rust`, `nspr`, `nss`, `cups` for the `web` browser. `user-setup.sh` then builds and installs `web` itself (see below). |
+| `ssh` (default on) | Pulls in `openssh`, installs `/etc/ssh/sshd_config.d/00-loupax.conf` (keys from anywhere, passwords only from private IPv4 and local IPv6 addresses) and enables `sshd`. Global IPv6 counts as outside. |
 | `webfonts` (default on) | Pulls in `noto`, `noto-emoji`, `noto-cjk`, `dejavu`, `inter`: several GB of downloads. |
 
 The `web` browser (`Loupax/web`, expected at `../web`, cloned if missing) is
