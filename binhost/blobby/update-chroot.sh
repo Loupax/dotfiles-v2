@@ -2,7 +2,7 @@
 # Update the build chroot that mirrors blobby, so that this machine has
 # binary packages ready for it. Run on the build machine:
 #
-#     sudo ./binhost/update-blobby-chroot.sh
+#     sudo ./binhost/blobby/update-chroot.sh
 #
 # It copies blobby's Portage settings and world file (or keeps the last
 # copy if blobby is unreachable), pulls this repo, then syncs and updates
@@ -23,7 +23,7 @@ JOBS="${JOBS:-$(nproc)}"
 SIGN_HOME=/var/lib/binhost-signing
 PUBLIC_KEY=/var/cache/binhost-key.asc
 TRUST_HOME=/etc/portage/gnupg # where Portage looks up keys to verify with
-REPO="$(dirname "$(dirname "$(readlink -f "$0")")")"
+REPO="$(dirname "$(dirname "$(dirname "$(readlink -f "$0")")")")"
 
 # Everything under /etc/portage that affects what gets built. Each is mirrored,
 # so a file deleted on blobby is deleted in the chroot too.
@@ -91,7 +91,7 @@ apply() {
 	# Later assignments win, so these override whatever blobby sets.
 	cat >>"$conf" <<-EOF
 
-	# Added by binhost/update-blobby-chroot.sh
+	# Added by binhost/blobby/update-chroot.sh
 	MAKEOPTS="-j$JOBS -l$JOBS"
 	FEATURES="\${FEATURES} buildpkg binpkg-multi-instance -getbinpkg"
 	EOF

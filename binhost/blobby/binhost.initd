@@ -1,7 +1,7 @@
 #!/sbin/openrc-run
 # Serve the build chroot's binary packages over HTTP. Install with:
 #
-#     sudo install -m 755 binhost/binhost-blobby.initd /etc/init.d/loupax-binhost
+#     sudo install -m 755 binhost/blobby/binhost.initd /etc/init.d/loupax-binhost
 #     sudo rc-update add loupax-binhost default
 #     sudo rc-service loupax-binhost start
 #

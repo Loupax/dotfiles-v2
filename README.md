@@ -243,7 +243,7 @@ stay independent: nothing fails on blobby when the desktop is off.
 2. Serve the packages:
 
    ```sh
-   sudo install -m 755 binhost/binhost-blobby.initd /etc/init.d/loupax-binhost
+   sudo install -m 755 binhost/blobby/binhost.initd /etc/init.d/loupax-binhost
    sudo rc-update add loupax-binhost default
    sudo rc-service loupax-binhost start
    ```
@@ -251,7 +251,7 @@ stay independent: nothing fails on blobby when the desktop is off.
 ### Desktop, to update
 
 ```sh
-sudo ./binhost/update-blobby-chroot.sh
+sudo ./binhost/blobby/update-chroot.sh
 ```
 
 It copies blobby's settings and world file over SSH (keeping the last
