@@ -26,7 +26,7 @@ If anything in that path fails, the manual route is documented in
 - [Machines](#machines)
 - [How the overlay works](#how-the-overlay-works)
 - [Testing changes without a Gentoo box](#testing-changes-without-a-gentoo-box)
-- [Binary packages for the laptop](#binary-packages-for-the-laptop)
+- [Binary packages for blobby](#binary-packages-for-blobby)
 - [Known issues and gotchas](#known-issues-and-gotchas)
 - [What is not automated yet](#what-is-not-automated-yet)
 - [Notes for agents](#notes-for-agents)
@@ -56,7 +56,7 @@ overlays/gentoo/             the Portage overlay, repo name "loupax-wm"
   <category>/<pkg>           symlinks into packages/<name>/packaging/gentoo
   app-misc/loupax-desktop/   meta-package that pulls in the whole desktop
   media-fonts/vt323/         VT323 font (not packaged in Gentoo)
-binhost/                     build packages for the laptop on the desktop
+binhost/                     build packages for blobby on the desktop
 tests/emerge-pretend.sh      dependency-resolution test in a Gentoo container
 user-setup.sh              manual post-emerge setup ($HOME links, services)
 SETUP-LOG.md                 history of every manual system change + why
@@ -227,18 +227,18 @@ full emerge output is saved to `~/.cache/loupax-dotfiles/emerge-pretend-<machine
 - What it does **not** test: whether the live ebuilds actually compile,
   and anything at runtime (seatd, D-Bus, NVIDIA + wlroots).
 
-## Binary packages for the laptop
+## Binary packages for blobby
 
-The desktop can compile for the laptop. It keeps a chroot set up like the
-laptop (`/var/chroot/blobby`), and serves what it builds there. The laptop
-takes a package from the desktop if there is a matching one, then tries
-Gentoo's official binary host, and otherwise compiles it. The two machines
-stay independent: nothing fails on the laptop when the desktop is off.
+The desktop can compile for blobby. It keeps a chroot set up like
+blobby (`/var/chroot/blobby`), and serves what it builds there. Blobby takes a
+package from the desktop if there is a matching one, then tries Gentoo's
+official binary host, and otherwise compiles it. The two machines
+stay independent: nothing fails on blobby when the desktop is off.
 
 ### Desktop, once
 
-1. Unpack an `amd64-openrc` stage3 into `/var/chroot/blobby`, copy the
-   laptop's `/etc/portage` and world file into it, and install
+1. Unpack an `amd64-openrc` stage3 into `/var/chroot/blobby`, copy
+   blobby's `/etc/portage` and world file into it, and install
    `dev-vcs/git` inside (the overlays sync over git).
 2. Serve the packages:
 
@@ -254,14 +254,14 @@ stay independent: nothing fails on the laptop when the desktop is off.
 sudo ./binhost/update-chroot.sh
 ```
 
-It copies the laptop's settings and world file over SSH (keeping the last
-copy if the laptop is off), syncs, updates `@world` and the `-9999`
+It copies blobby's settings and world file over SSH (keeping the last
+copy if blobby is off), syncs, updates `@world` and the `-9999`
 packages, and signs the results. The first run creates the signing key.
 
-The laptop's `package.*` files and `make.conf` decide what runs as root in
-the chroot, so treat access to the laptop as access to the desktop.
+Blobby's `package.*` files and `make.conf` decide what runs as root in
+the chroot, so treat access to blobby as access to the desktop.
 
-### Laptop, once
+### Blobby, once
 
 After the desktop's first run, copy the public key over an SSH connection
 (not over the web server, which anyone on the network could impersonate):
@@ -299,9 +299,9 @@ the same version.
 
 ### Keeping them in step
 
-Run the desktop's script, then `emerge --sync` and update the laptop soon
-after. Packages released in between, or added to the laptop since the last
-run, compile on the laptop. Old packages are not cleaned out of the chroot
+Run the desktop's script, then `emerge --sync` and update blobby soon
+after. Packages released in between, or added to blobby since the last
+run, compile on blobby. Old packages are not cleaned out of the chroot
 yet.
 
 ## Known issues and gotchas
