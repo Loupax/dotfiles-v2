@@ -251,7 +251,7 @@ stay independent: nothing fails on blobby when the desktop is off.
 ### Desktop, to update
 
 ```sh
-sudo ./binhost/update-chroot.sh
+sudo ./binhost/update-blobby-chroot.sh
 ```
 
 It copies blobby's settings and world file over SSH (keeping the last

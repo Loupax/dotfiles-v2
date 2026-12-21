@@ -2,7 +2,7 @@
 # Update the build chroot that mirrors blobby, so that this machine has
 # binary packages ready for it. Run on the build machine:
 #
-#     sudo ./binhost/update-chroot.sh
+#     sudo ./binhost/update-blobby-chroot.sh
 #
 # It copies blobby's Portage settings and world file (or keeps the last
 # copy if blobby is unreachable), pulls this repo, then syncs and updates
@@ -91,7 +91,7 @@ apply() {
 	# Later assignments win, so these override whatever blobby sets.
 	cat >>"$conf" <<-EOF
 
-	# Added by binhost/update-chroot.sh
+	# Added by binhost/update-blobby-chroot.sh
 	MAKEOPTS="-j$JOBS -l$JOBS"
 	FEATURES="\${FEATURES} buildpkg binpkg-multi-instance -getbinpkg"
 	EOF
