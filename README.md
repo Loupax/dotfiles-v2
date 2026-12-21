@@ -120,9 +120,9 @@ sync GURU).
    - NVIDIA: if the cursor glitches, add `export WLR_NO_HARDWARE_CURSORS=1`
      to `~/.config/dwl/env`.
    - Sound: `user-setup.sh` enables PipeWire's own OpenRC user services
-     (`pipewire`, `pipewire-pulse`, `wireplumber`). If there is no sound
-     after login, run `rc-service --user pipewire-pulse start` (and
-     `wireplumber`) and check `wpctl status`.
+     (`pipewire`, `pipewire-pulse`, `wireplumber`). OpenRC starts them at
+     login, which needs elogind to have created `XDG_RUNTIME_DIR` first. If
+     there is no sound, check `rc-status --user` and `wpctl status`.
 
 8. **Start the session** from a TTY: `startdwl` (installed to `/usr/bin` by
    the meta-package), or pick "dwl" in a display manager (`dwl.desktop` comes
@@ -157,7 +157,7 @@ Machines today:
 
 | Flag | Effect |
 |---|---|
-| `laptop` | Pulls in `wlopm`, `acpid`, `tlp`, `elogind`. Installs `/etc/acpi/events/lid`, `/etc/acpi/lid.sh` (screen off on lid close, no suspend) and `/etc/tlp.d/00-battery-tuning.conf`. |
+| `laptop` | Pulls in `wlopm`, `acpid`, `tlp`. Installs `/etc/acpi/events/lid`, `/etc/acpi/lid.sh` (screen off on lid close, no suspend) and `/etc/tlp.d/00-battery-tuning.conf`. |
 | `nvidia` | Pulls in `x11-drivers/nvidia-drivers` and `nvtop`. |
 | `avahi` (default on) | Pulls in `avahi` and `nss-mdns`. On install it adds `mdns4_minimal` to `hosts:` in `/etc/nsswitch.conf` and enables and starts `avahi-daemon`, so the machine answers as `<hostname>.local` and advertises SSH and SFTP (avahi's own service files). Turning the flag off later does not undo those edits. |
 | `browser` (default on) | Pulls in `rust`, `nspr`, `nss`, `cups` for the `web` browser. `user-setup.sh` then builds and installs `web` itself (see below). |
@@ -239,7 +239,7 @@ full emerge output is saved to `~/.cache/loupax-dotfiles/emerge-pretend-<machine
   `dbus-run-session`, and PipeWire runs as OpenRC user services. Don't
   "fix" this by launching PipeWire from `startdwl`; keeping audio
   independent of the compositor was a deliberate choice.
-- **`XDG_RUNTIME_DIR`** has to exist. elogind provides it on the laptop.
+- **`XDG_RUNTIME_DIR`** has to exist. elogind provides it.
   Without it, `startdwl` falls back to `/run/user/<uid>` if writable, else a
   private `/tmp/xdg-runtime-<uid>` (mode 0700).
 - **Fonts:** `0xProto Nerd Font Mono` (bar) comes from `media-fonts/nerdfonts`

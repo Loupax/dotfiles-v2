@@ -29,6 +29,12 @@ RDEPEND+="
 	media-video/wireplumber
 	media-libs/libpulse
 "
+# elogind creates XDG_RUNTIME_DIR at login, which OpenRC needs to start the
+# user services (PipeWire)
+RDEPEND+="
+	sys-auth/elogind
+	sys-auth/pambase[elogind]
+"
 # What startdwl, dwl's keybinds and configs/scripts call
 RDEPEND+="
 	gui-terms/foot
@@ -92,7 +98,6 @@ RDEPEND+="
 		gui-apps/wlopm
 		sys-power/acpid
 		sys-power/tlp
-		sys-auth/elogind
 	)
 	nvidia? (
 		x11-drivers/nvidia-drivers
@@ -128,6 +133,10 @@ src_install() {
 }
 
 pkg_postinst() {
+	if [[ -z ${ROOT} ]] && type -P rc-update >/dev/null; then
+		rc-update add elogind boot || ewarn "could not enable elogind"
+	fi
+
 	# Only on the live system; never reload onto a config sshd rejects
 	if use ssh && [[ -z ${ROOT} ]] && type -P rc-update >/dev/null; then
 		ssh-keygen -A
@@ -160,10 +169,11 @@ pkg_postinst() {
 		fi
 	fi
 
-	elog "One-time setup this package can't do for you:"
+	elog "One-time setup this package can't do for you (./user-setup.sh does it):"
 	elog "  rc-update add seatd default && rc-service seatd start"
-	elog "  usermod -aG seat,pipewire <you>   (then log in again)"
-	elog "  rc-update --user add pipewire-session default"
+	elog "  usermod -aG seat,pipewire <you>   (as root, then log in again)"
+	elog "  as your user, without sudo, for each of pipewire, pipewire-pulse"
+	elog "  and wireplumber: rc-update --user add <service> default"
 	if use laptop; then
 		elog "  rc-update add acpid default && rc-update add tlp default"
 	fi

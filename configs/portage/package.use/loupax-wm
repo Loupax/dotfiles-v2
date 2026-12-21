@@ -33,3 +33,6 @@ media-fonts/nerdfonts 0xproto
 # encodes with libvpx-vp9
 gui-apps/wf-recorder pulseaudio
 media-video/ffmpeg-compat vpx pulseaudio
+
+# pam_elogind: creates XDG_RUNTIME_DIR at login, needed by OpenRC user services
+sys-auth/pambase elogind
