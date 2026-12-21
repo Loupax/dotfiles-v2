@@ -10,7 +10,7 @@ S="${WORKDIR}"
 LICENSE="metapackage"
 SLOT="0"
 KEYWORDS=""
-IUSE="laptop nvidia +browser +webfonts"
+IUSE="laptop nvidia +avahi +browser +firewall +ssh +webfonts"
 
 # Window manager stack (this overlay)
 RDEPEND="
@@ -28,6 +28,12 @@ RDEPEND+="
 	media-video/pipewire[dbus,sound-server]
 	media-video/wireplumber
 	media-libs/libpulse
+"
+# elogind creates XDG_RUNTIME_DIR at login, which OpenRC needs to start the
+# user services (PipeWire)
+RDEPEND+="
+	sys-auth/elogind
+	sys-auth/pambase[elogind]
 "
 # What startdwl, dwl's keybinds and configs/scripts call
 RDEPEND+="
@@ -76,12 +82,26 @@ RDEPEND+="
 		media-fonts/inter
 	)
 "
+# Firewall: everything from the LAN, only SSH from outside
+RDEPEND+="
+	firewall? ( net-firewall/nftables )
+"
+# SSH server: keys from anywhere, passwords only from the LAN
+RDEPEND+="
+	ssh? ( net-misc/openssh )
+"
+# mDNS: reach this machine as <hostname>.local and resolve others
+RDEPEND+="
+	avahi? (
+		net-dns/avahi[dbus]
+		sys-auth/nss-mdns
+	)
+"
 RDEPEND+="
 	laptop? (
 		gui-apps/wlopm
 		sys-power/acpid
 		sys-power/tlp
-		sys-auth/elogind
 	)
 	nvidia? (
 		x11-drivers/nvidia-drivers
@@ -101,6 +121,17 @@ src_install() {
 	insinto /usr/share/loupax-desktop
 	doins "${T}"/files/wallpaper.png
 
+	if use ssh; then
+		insinto /etc/ssh/sshd_config.d
+		newins "${T}"/files/sshd-loupax.conf 00-loupax.conf
+	fi
+
+	if use firewall; then
+		insinto /etc
+		newins "${T}"/files/loupax.nft loupax-firewall.nft
+		newinitd "${T}"/files/loupax-firewall.initd loupax-firewall
+	fi
+
 	if use laptop; then
 		insinto /etc/acpi/events
 		newins "${T}"/files/acpi-lid-event lid
@@ -112,10 +143,64 @@ src_install() {
 }
 
 pkg_postinst() {
-	elog "One-time setup this package can't do for you:"
+	if [[ -z ${ROOT} ]] && type -P rc-update >/dev/null; then
+		rc-update add elogind boot || ewarn "could not enable elogind"
+	fi
+
+	# Only on the live system; a broken ruleset is never loaded
+	if use firewall && [[ -z ${ROOT} ]] && type -P rc-update >/dev/null; then
+		if nft -c -f /etc/loupax-firewall.nft; then
+			rc-update add loupax-firewall boot ||
+				ewarn "could not enable loupax-firewall"
+			if rc-service loupax-firewall status >/dev/null 2>&1; then
+				rc-service loupax-firewall reload ||
+					ewarn "could not reload the firewall"
+			else
+				rc-service loupax-firewall start ||
+					ewarn "could not start the firewall"
+			fi
+		else
+			ewarn "nft rejected /etc/loupax-firewall.nft: firewall not loaded"
+		fi
+	fi
+
+	# Only on the live system; never reload onto a config sshd rejects
+	if use ssh && [[ -z ${ROOT} ]] && type -P rc-update >/dev/null; then
+		ssh-keygen -A
+		if /usr/sbin/sshd -t; then
+			rc-update add sshd default || ewarn "could not enable sshd"
+			if rc-service sshd status >/dev/null 2>&1; then
+				rc-service sshd reload || ewarn "could not reload sshd"
+			else
+				rc-service sshd start || ewarn "could not start sshd"
+			fi
+		else
+			ewarn "sshd -t failed: sshd was not reloaded, check its config"
+		fi
+		elog "SSH from outside the LAN needs your public key in ~/.ssh/authorized_keys"
+	fi
+
+	if use avahi; then
+		# Resolve .local names; leaves a hosts line that mentions mdns alone
+		local nsswitch="${EROOT}"/etc/nsswitch.conf
+		if [[ -f ${nsswitch} ]]; then
+			sed -i -E '/^hosts:/{/mdns/!s/\<dns\>/mdns4_minimal [NOTFOUND=return] &/}' \
+				"${nsswitch}" || ewarn "could not edit ${nsswitch}"
+		fi
+		# Only on the live system, not when installing into another ROOT
+		if [[ -z ${ROOT} ]] && type -P rc-update >/dev/null; then
+			rc-update add avahi-daemon default ||
+				ewarn "could not enable avahi-daemon"
+			rc-service avahi-daemon start ||
+				ewarn "could not start avahi-daemon"
+		fi
+	fi
+
+	elog "One-time setup this package can't do for you (./user-setup.sh does it):"
 	elog "  rc-update add seatd default && rc-service seatd start"
-	elog "  usermod -aG seat,pipewire <you>   (then log in again)"
-	elog "  rc-update --user add pipewire-session default"
+	elog "  usermod -aG seat,pipewire <you>   (as root, then log in again)"
+	elog "  as your user, without sudo, for each of pipewire, pipewire-pulse"
+	elog "  and wireplumber: rc-update --user add <service> default"
 	if use laptop; then
 		elog "  rc-update add acpid default && rc-update add tlp default"
 	fi

@@ -1,0 +1,28 @@
+# Installed by app-misc/loupax-desktop[firewall]; edit it in the dotfiles repo.
+# Everything from the local network, only SSH from anywhere else. Outgoing
+# traffic is not filtered. Only this table is touched.
+
+# Declare, delete, define: replaces the table in one transaction
+table inet loupax
+delete table inet loupax
+
+table inet loupax {
+	chain input {
+		type filter hook input priority filter; policy drop;
+
+		# Replies to connections this machine opened
+		ct state established,related accept
+		ct state invalid drop
+		iif "lo" accept
+
+		# The local network. Global IPv6 addresses count as outside.
+		ip saddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16 } accept
+		ip6 saddr { fe80::/10, fc00::/7 } accept
+
+		# Without these IPv6 and path MTU discovery break
+		icmp type { destination-unreachable, time-exceeded, parameter-problem } accept
+		icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert, mld-listener-query } accept
+
+		tcp dport 22 accept
+	}
+}

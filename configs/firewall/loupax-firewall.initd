@@ -1,0 +1,29 @@
+#!/sbin/openrc-run
+# Installed by app-misc/loupax-desktop[firewall]
+
+description="Load the loupax nftables rules"
+rules=/etc/loupax-firewall.nft
+extra_started_commands="reload"
+
+depend() {
+	need localmount
+	before net
+}
+
+start() {
+	ebegin "Loading firewall rules"
+	nft -f "${rules}"
+	eend $?
+}
+
+stop() {
+	ebegin "Removing firewall rules"
+	nft delete table inet loupax
+	eend $?
+}
+
+reload() {
+	ebegin "Reloading firewall rules"
+	nft -f "${rules}"
+	eend $?
+}
