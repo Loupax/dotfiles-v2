@@ -93,6 +93,7 @@ apply() {
 
 	# Added by binhost/blobby/update-chroot.sh
 	MAKEOPTS="-j$JOBS -l$JOBS"
+	EMERGE_DEFAULT_OPTS="--jobs=4 --load-average=$JOBS"
 	FEATURES="\${FEATURES} buildpkg binpkg-multi-instance -getbinpkg"
 	EOF
 	grep -qE -- "^[^#]*-march=$MARCH" "$conf" ||
