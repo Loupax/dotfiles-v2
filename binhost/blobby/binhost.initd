@@ -15,7 +15,7 @@ name="binary package host"
 
 supervisor=supervise-daemon
 command="/usr/bin/python"
-command_args="-I -m http.server ${BINHOST_PORT} --directory ${BINHOST_DIR}"
+command_args="-I -m http.server ${BINHOST_PORT} --bind :: --directory ${BINHOST_DIR}"
 command_user="nobody:nogroup"
 
 depend() {

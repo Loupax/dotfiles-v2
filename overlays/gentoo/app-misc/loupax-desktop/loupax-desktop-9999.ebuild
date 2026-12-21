@@ -181,10 +181,11 @@ pkg_postinst() {
 	fi
 
 	if use avahi; then
-		# Resolve .local names; leaves a hosts line that mentions mdns alone
+		# Resolve .local names, over IPv4 only: a global IPv6 answer is tried
+		# first, and the firewall of the machine being reached drops it
 		local nsswitch="${EROOT}"/etc/nsswitch.conf
 		if [[ -f ${nsswitch} ]]; then
-			sed -i -E '/^hosts:/{/mdns/!s/\<dns\>/mdns4_minimal [NOTFOUND=return] &/}' \
+			sed -i -E '/^hosts:/{s/\<mdns_minimal\>/mdns4_minimal/;/mdns/!s/\<dns\>/mdns4_minimal [NOTFOUND=return] &/}' \
 				"${nsswitch}" || ewarn "could not edit ${nsswitch}"
 		fi
 		# Only on the live system, not when installing into another ROOT
