@@ -10,6 +10,8 @@ ESCM_REPO_URI="https://git.sr.ht/~leon_plickat/wlopm"
 if [[ ${PV} == 9999 ]]; then
 	inherit git-r3
 	EGIT_REPO_URI="${ESCM_REPO_URI}"
+	# Upstream was rewritten in Zig after this, the last C version
+	EGIT_COMMIT="017d66699abcb5e387a7235c74326716b4a2c3a4"
 fi
 
 DESCRIPTION="CLI client for wlr-output-power-management-v1"
