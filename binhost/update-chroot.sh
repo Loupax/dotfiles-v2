@@ -9,7 +9,8 @@
 # inside the chroot.
 #
 # The chroot must already exist: a stage3 with dev-vcs/git installed. This
-# script does not create it.
+# script does not create it. It does create the signing key, on first run,
+# and signs every package that isn't signed yet.
 #
 # Overridable through the environment: LAPTOP, CHROOT, MARCH, JOBS.
 set -euo pipefail
@@ -18,6 +19,10 @@ LAPTOP="${LAPTOP:-blobby.local}"
 CHROOT="${CHROOT:-/var/chroot/blobby}"
 MARCH="${MARCH:-znver1}" # the laptop's CPU; "native" would mean this one
 JOBS="${JOBS:-$(nproc)}"
+# Both are paths inside the chroot.
+SIGN_HOME=/var/lib/binhost-signing
+PUBLIC_KEY=/var/cache/binhost-key.asc
+TRUST_HOME=/etc/portage/gnupg # where Portage looks up keys to verify with
 REPO="$(dirname "$(dirname "$(readlink -f "$0")")")"
 
 # Everything under /etc/portage that affects what gets built. Each is mirrored,
@@ -32,6 +37,8 @@ MOUNTED=()
 
 cleanup() {
 	local i
+	# gpg leaves an agent behind, which would keep the chroot busy.
+	in_chroot "gpgconf --homedir $SIGN_HOME --kill all" >/dev/null 2>&1 || true
 	for ((i = ${#MOUNTED[@]} - 1; i >= 0; i--)); do
 		umount -R "${MOUNTED[i]}" || echo "warning: could not unmount ${MOUNTED[i]}" >&2
 	done
@@ -131,6 +138,60 @@ in_chroot() {
 		/bin/bash -lc "$*"
 }
 
+# Create the signing key if there is none, and have Portage sign with it.
+setup_signing() {
+	local key
+	in_chroot "set -e
+		mkdir -p -m 700 $SIGN_HOME
+		if ! gpg --homedir $SIGN_HOME --batch --list-secret-keys --with-colons | grep -q '^sec'; then
+			gpg --homedir $SIGN_HOME --batch --pinentry-mode loopback --passphrase '' \
+				--quick-generate-key 'loupax binhost' ed25519 sign never
+		fi
+		gpg --homedir $SIGN_HOME --batch --armor --export >$PUBLIC_KEY
+		chmod 644 $PUBLIC_KEY" || die "could not set up the signing key"
+
+	key="$(in_chroot "gpg --homedir $SIGN_HOME --batch --list-secret-keys --with-colons" |
+		awk -F: '$1 == "fpr" { print $10; exit }')"
+	[ -n "$key" ] || die "no signing key in $CHROOT$SIGN_HOME"
+
+	# The chroot has to trust its own key: Portage verifies each signed package
+	# before indexing it, and leaves out the ones it cannot.
+	in_chroot "set -e
+		getuto
+		gpg --homedir $TRUST_HOME --batch --import $PUBLIC_KEY
+		gpg --homedir $TRUST_HOME --batch --yes --pinentry-mode loopback \\
+			--passphrase-file $TRUST_HOME/pass --quick-lsign-key $key
+		gpg --homedir $TRUST_HOME --batch --check-trustdb
+		chmod go+r $TRUST_HOME/trustdb.gpg" || die "could not trust the signing key"
+
+	cat >>"$CHROOT/etc/portage/make.conf" <<-EOF
+	FEATURES="\${FEATURES} binpkg-signing"
+	BINPKG_GPG_SIGNING_GPG_HOME="$SIGN_HOME"
+	BINPKG_GPG_SIGNING_KEY="$key"
+	EOF
+	say "signing with $key (public key: $CHROOT$PUBLIC_KEY)"
+}
+
+# Sign what was built without a key, then rebuild the index to match.
+sign_packages() {
+	in_chroot 'set -o pipefail
+		status=0
+		while IFS= read -r -d "" pkg; do
+			members="$(tar -tf "$pkg")" || { status=1; continue; }
+			grep -q "\.sig$" <<<"$members" && continue
+			gpkg-sign --allow-unsigned "$pkg" || status=1
+		done < <(find "$(portageq pkgdir)" -name "*.gpkg.tar" -print0)
+		emaint binhost --fix || status=1
+		# emaint succeeds even when it leaves packages out of the index.
+		files="$(find "$(portageq pkgdir)" -name "*.gpkg.tar" | wc -l)"
+		indexed="$(grep -c "^CPV:" "$(portageq pkgdir)/Packages")"
+		if [ "$files" != "$indexed" ]; then
+			echo "only $indexed of $files packages are in the index" >&2
+			status=1
+		fi
+		exit $status'
+}
+
 # True if any process is running inside the chroot, such as a manual emerge.
 chroot_in_use() {
 	local root
@@ -161,6 +222,7 @@ main() {
 	apply
 	trap cleanup EXIT
 	mount_chroot
+	setup_signing
 
 	say "syncing"
 	in_chroot "emerge --sync" || die "sync failed"
@@ -170,6 +232,9 @@ main() {
 	in_chroot "emerge --keep-going @preserved-rebuild" || failed+=("@preserved-rebuild")
 	# -9999 packages keep their version, so a world update never rebuilds them.
 	in_chroot "emerge --keep-going @live-rebuild" || failed+=("@live-rebuild")
+
+	say "signing"
+	sign_packages || failed+=(signing)
 
 	[ ${#failed[@]} -eq 0 ] ||
 		die "these did not finish cleanly: ${failed[*]} (see the output above)"
