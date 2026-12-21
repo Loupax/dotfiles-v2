@@ -10,7 +10,7 @@ S="${WORKDIR}"
 LICENSE="metapackage"
 SLOT="0"
 KEYWORDS=""
-IUSE="laptop nvidia +browser +webfonts"
+IUSE="laptop nvidia +avahi +browser +webfonts"
 
 # Window manager stack (this overlay)
 RDEPEND="
@@ -76,6 +76,13 @@ RDEPEND+="
 		media-fonts/inter
 	)
 "
+# mDNS: reach this machine as <hostname>.local and resolve others
+RDEPEND+="
+	avahi? (
+		net-dns/avahi[dbus]
+		sys-auth/nss-mdns
+	)
+"
 RDEPEND+="
 	laptop? (
 		gui-apps/wlopm
@@ -112,6 +119,22 @@ src_install() {
 }
 
 pkg_postinst() {
+	if use avahi; then
+		# Resolve .local names; leaves a hosts line that mentions mdns alone
+		local nsswitch="${EROOT}"/etc/nsswitch.conf
+		if [[ -f ${nsswitch} ]]; then
+			sed -i -E '/^hosts:/{/mdns/!s/\<dns\>/mdns4_minimal [NOTFOUND=return] &/}' \
+				"${nsswitch}" || ewarn "could not edit ${nsswitch}"
+		fi
+		# Only on the live system, not when installing into another ROOT
+		if [[ -z ${ROOT} ]] && type -P rc-update >/dev/null; then
+			rc-update add avahi-daemon default ||
+				ewarn "could not enable avahi-daemon"
+			rc-service avahi-daemon start ||
+				ewarn "could not start avahi-daemon"
+		fi
+	fi
+
 	elog "One-time setup this package can't do for you:"
 	elog "  rc-update add seatd default && rc-service seatd start"
 	elog "  usermod -aG seat,pipewire <you>   (then log in again)"

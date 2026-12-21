@@ -2,6 +2,7 @@
 <!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
 <pkgmetadata>
 	<use>
+		<flag name="avahi">Pull in Avahi and nss-mdns, resolve .local names in nsswitch.conf, and enable and start avahi-daemon</flag>
 		<flag name="laptop">Pull in TLP, acpid and wlopm, and install the lid-switch screen-off handler and TLP drop-in</flag>
 		<flag name="nvidia">Pull in the proprietary NVIDIA driver</flag>
 	</use>
