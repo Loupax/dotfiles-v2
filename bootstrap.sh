@@ -14,8 +14,9 @@
 #   - syncs GURU if it isn't there yet
 #
 # Safe to re-run. A file already at a target path that isn't the expected
-# symlink is moved aside to <name>.bak-<timestamp> (with a diff shown) first,
-# never silently overwritten.
+# symlink is moved aside (with a diff shown) first, never silently
+# overwritten. Backups go to /etc/portage/loupax-backups/, because Portage
+# reads every file in package.use, repos.conf and the like, backups included.
 set -euo pipefail
 
 REPO="$(dirname "$(readlink -f "$0")")"
@@ -35,11 +36,20 @@ MACHINE="$1"
 [ "$(id -u)" -eq 0 ] || die "must run as root"
 [ -d "$ETC" ] || die "$ETC does not exist; is this Gentoo?"
 
+BACKUPS="$ETC/loupax-backups"
+
+# stash <file> <name>: move a file under $BACKUPS, keeping its path below $ETC.
+stash() {
+	local file="$1" kept="$BACKUPS/$2"
+	mkdir -p "$(dirname "$kept")"
+	say "backing up $file -> $kept"
+	mv "$file" "$kept"
+}
+
 # Move an existing, different file at $1 out of the way.
 backup() {
 	local dest="$1"
-	say "backing up existing $dest -> $dest.bak-$STAMP"
-	mv "$dest" "$dest.bak-$STAMP"
+	stash "$dest" "${dest#"$ETC"/}.bak-$STAMP"
 }
 
 # link <source> <dest>: make dest a symlink to source.
@@ -80,6 +90,13 @@ for d in repos.conf package.use package.accept_keywords package.mask package.lic
 		mv "$ETC/$d.tmp-$STAMP" "$ETC/$d/00-original"
 	fi
 	mkdir -p "$ETC/$d"
+done
+
+# Earlier versions left backups next to the originals, where they stayed active.
+for f in "$ETC"/{repos.conf,package.*}/*.bak-[0-9]*; do
+	if [ -e "$f" ] || [ -L "$f" ]; then
+		stash "$f" "${f#"$ETC"/}"
+	fi
 done
 
 write "$ETC/repos.conf/loupax-wm.conf" "[loupax-wm]

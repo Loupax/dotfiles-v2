@@ -1,0 +1,31 @@
+#!/sbin/openrc-run
+# Serve the build chroot's binary packages over HTTP. Install with:
+#
+#     sudo install -m 755 binhost/blobby/binhost.initd /etc/init.d/loupax-binhost
+#     sudo rc-update add loupax-binhost default
+#     sudo rc-service loupax-binhost start
+#
+# Plain HTTP is enough: the packages are signed, and the loupax firewall only
+# lets local addresses reach the port.
+
+name="binary package host"
+
+: "${BINHOST_DIR:=/var/chroot/blobby/var/cache/binpkgs}"
+: "${BINHOST_PORT:=8080}"
+
+supervisor=supervise-daemon
+command="/usr/bin/python"
+command_args="-I -m http.server ${BINHOST_PORT} --directory ${BINHOST_DIR}"
+command_user="nobody:nogroup"
+
+depend() {
+	need net
+	after firewall loupax-firewall
+}
+
+start_pre() {
+	if [ ! -d "${BINHOST_DIR}" ]; then
+		eerror "${BINHOST_DIR} does not exist"
+		return 1
+	fi
+}

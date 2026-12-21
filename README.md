@@ -26,6 +26,7 @@ If anything in that path fails, the manual route is documented in
 - [Machines](#machines)
 - [How the overlay works](#how-the-overlay-works)
 - [Testing changes without a Gentoo box](#testing-changes-without-a-gentoo-box)
+- [Binary packages for blobby](#binary-packages-for-blobby)
 - [Known issues and gotchas](#known-issues-and-gotchas)
 - [What is not automated yet](#what-is-not-automated-yet)
 - [Notes for agents](#notes-for-agents)
@@ -55,6 +56,7 @@ overlays/gentoo/             the Portage overlay, repo name "loupax-wm"
   <category>/<pkg>           symlinks into packages/<name>/packaging/gentoo
   app-misc/loupax-desktop/   meta-package that pulls in the whole desktop
   media-fonts/vt323/         VT323 font (not packaged in Gentoo)
+binhost/                     build packages for blobby on the desktop
 tests/emerge-pretend.sh      dependency-resolution test in a Gentoo container
 user-setup.sh              manual post-emerge setup ($HOME links, services)
 SETUP-LOG.md                 history of every manual system change + why
@@ -224,6 +226,83 @@ full emerge output is saved to `~/.cache/loupax-dotfiles/emerge-pretend-<machine
   affect the result.
 - What it does **not** test: whether the live ebuilds actually compile,
   and anything at runtime (seatd, D-Bus, NVIDIA + wlroots).
+
+## Binary packages for blobby
+
+The desktop can compile for blobby. It keeps a chroot set up like
+blobby (`/var/chroot/blobby`), and serves what it builds there. Blobby takes a
+package from the desktop if there is a matching one, then tries Gentoo's
+official binary host, and otherwise compiles it. The two machines
+stay independent: nothing fails on blobby when the desktop is off.
+
+### Desktop, once
+
+1. Unpack an `amd64-openrc` stage3 into `/var/chroot/blobby`, copy
+   blobby's `/etc/portage` and world file into it, and install
+   `dev-vcs/git` inside (the overlays sync over git).
+2. Serve the packages:
+
+   ```sh
+   sudo install -m 755 binhost/blobby/binhost.initd /etc/init.d/loupax-binhost
+   sudo rc-update add loupax-binhost default
+   sudo rc-service loupax-binhost start
+   ```
+
+### Desktop, to update
+
+```sh
+sudo ./binhost/blobby/update-chroot.sh
+```
+
+It copies blobby's settings and world file over SSH (keeping the last
+copy if blobby is off), syncs, updates `@world` and the `-9999`
+packages, and signs the results. The first run creates the signing key.
+
+Blobby's `package.*` files and `make.conf` decide what runs as root in
+the chroot, so treat access to blobby as access to the desktop.
+
+### Blobby, once
+
+After the desktop's first run, copy the public key over an SSH connection
+(not over the web server, which anyone on the network could impersonate):
+
+```sh
+scp brain.local:/var/chroot/blobby/var/cache/binhost-key.asc /tmp/
+sudo getuto        # creates /etc/portage/gnupg if it is missing
+g=/etc/portage/gnupg
+sudo gpg --homedir $g --import /tmp/binhost-key.asc
+fpr=$(gpg --show-keys --with-colons /tmp/binhost-key.asc | awk -F: '$1 == "fpr" { print $10; exit }')
+sudo gpg --homedir $g --pinentry-mode loopback --passphrase-file $g/pass --quick-lsign-key "$fpr"
+sudo gpg --homedir $g --check-trustdb
+sudo chmod go+r $g/trustdb.gpg
+```
+
+`/etc/portage/binrepos.conf/brain.conf`:
+
+```ini
+[brain]
+priority = 10
+sync-uri = http://brain.local:8080/
+location = /var/cache/binhost/brain
+verify-signature = true
+```
+
+And at the end of `/etc/portage/make.conf`:
+
+```sh
+FEATURES="${FEATURES} getbinpkg"
+EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --rebuilt-binaries=y"
+```
+
+`--rebuilt-binaries` picks up `-9999` packages that the desktop rebuilt under
+the same version.
+
+### Keeping them in step
+
+Run the desktop's script, then `emerge --sync` and update blobby soon
+after. Packages released in between, or added to blobby since the last
+run, compile on blobby. Old packages are not cleaned out of the chroot
+yet.
 
 ## Known issues and gotchas
 
