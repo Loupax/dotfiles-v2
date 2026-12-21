@@ -10,7 +10,7 @@ S="${WORKDIR}"
 LICENSE="metapackage"
 SLOT="0"
 KEYWORDS=""
-IUSE="laptop nvidia +avahi +browser +ssh +webfonts"
+IUSE="laptop nvidia +avahi +browser +firewall +ssh +webfonts"
 
 # Window manager stack (this overlay)
 RDEPEND="
@@ -82,6 +82,10 @@ RDEPEND+="
 		media-fonts/inter
 	)
 "
+# Firewall: everything from the LAN, only SSH from outside
+RDEPEND+="
+	firewall? ( net-firewall/nftables )
+"
 # SSH server: keys from anywhere, passwords only from the LAN
 RDEPEND+="
 	ssh? ( net-misc/openssh )
@@ -122,6 +126,12 @@ src_install() {
 		newins "${T}"/files/sshd-loupax.conf 00-loupax.conf
 	fi
 
+	if use firewall; then
+		insinto /etc
+		newins "${T}"/files/loupax.nft loupax-firewall.nft
+		newinitd "${T}"/files/loupax-firewall.initd loupax-firewall
+	fi
+
 	if use laptop; then
 		insinto /etc/acpi/events
 		newins "${T}"/files/acpi-lid-event lid
@@ -135,6 +145,23 @@ src_install() {
 pkg_postinst() {
 	if [[ -z ${ROOT} ]] && type -P rc-update >/dev/null; then
 		rc-update add elogind boot || ewarn "could not enable elogind"
+	fi
+
+	# Only on the live system; a broken ruleset is never loaded
+	if use firewall && [[ -z ${ROOT} ]] && type -P rc-update >/dev/null; then
+		if nft -c -f /etc/loupax-firewall.nft; then
+			rc-update add loupax-firewall boot ||
+				ewarn "could not enable loupax-firewall"
+			if rc-service loupax-firewall status >/dev/null 2>&1; then
+				rc-service loupax-firewall reload ||
+					ewarn "could not reload the firewall"
+			else
+				rc-service loupax-firewall start ||
+					ewarn "could not start the firewall"
+			fi
+		else
+			ewarn "nft rejected /etc/loupax-firewall.nft: firewall not loaded"
+		fi
 	fi
 
 	# Only on the live system; never reload onto a config sshd rejects
