@@ -146,7 +146,7 @@ Machines today:
 
 | Machine | Hardware | Notes |
 |---|---|---|
-| `laptop` | AMD Ryzen with a Radeon Vega iGPU | `VIDEO_CARDS="amdgpu radeonsi"` (both tokens are needed, or mesa falls back to software rendering); USE `laptop`; battery block in the bar |
+| `laptop` | AMD Ryzen with a Radeon Vega iGPU | `VIDEO_CARDS="amdgpu radeonsi"` (both tokens are needed, or mesa falls back to software rendering); USE `laptop cuda`; accepts `~amd64` and the `NVIDIA-CUDA` license for the CUDA toolkit; battery block in the bar |
 | `desktop-nvidia` | Ryzen 7 5700X, RTX 3060 12 GB | `VIDEO_CARDS="nvidia"`; USE `nvidia`; accepts the `NVIDIA-r2`/`NVIDIA-2025` licenses; no battery block |
 
 `VIDEO_CARDS` is set with `*/* VIDEO_CARDS: -* ...` in the machine's
@@ -161,6 +161,7 @@ Machines today:
 |---|---|
 | `laptop` | Pulls in `wlopm`, `acpid`, `tlp`. Installs `/etc/acpi/events/lid`, `/etc/acpi/lid.sh` (screen off on lid close, no suspend) and `/etc/tlp.d/00-battery-tuning.conf`. |
 | `firewall` (default on) | Pulls in `nftables`, installs `/etc/loupax-firewall.nft` and the `loupax-firewall` service (boot runlevel). Incoming: everything from private IPv4 and local IPv6 addresses, only SSH from elsewhere (global IPv6 included). Outgoing is not filtered. Before turning the flag off, run `rc-service loupax-firewall stop` and `rc-update del loupax-firewall boot`. |
+| `cuda` | Pulls in `dev-util/nvidia-cuda-toolkit` (`nvcc`, `libcudart`, `libcublas`), installed in `/opt/cuda`, about 6 GB of build space. No driver, so without `nvidia` and an NVIDIA GPU you can compile CUDA code but not run it on a GPU. |
 | `nvidia` | Pulls in `x11-drivers/nvidia-drivers` and `nvtop`. |
 | `avahi` (default on) | Pulls in `avahi` and `nss-mdns`. On install it adds `mdns4_minimal` to `hosts:` in `/etc/nsswitch.conf` (replacing `mdns_minimal`, so `.local` names resolve over IPv4) and enables and starts `avahi-daemon`, so the machine answers as `<hostname>.local` and advertises SSH and SFTP (avahi's own service files). Turning the flag off later does not undo those edits. |
 | `browser` (default on) | Pulls in `rust`, `nspr`, `nss`, `cups` for the `web` browser. `user-setup.sh` then builds and installs `web` itself (see below). |
