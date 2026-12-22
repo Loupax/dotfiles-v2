@@ -3,3 +3,7 @@
 
 app-misc/loupax-desktop cuda laptop
 gui-apps/someblocks battery
+
+# rdw (radio switching on dock/LAN events) is TLP's only need for
+# NetworkManager, which this setup doesn't use or configure.
+sys-power/tlp -rdw
