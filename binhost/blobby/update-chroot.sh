@@ -35,12 +35,37 @@ say() { echo ">>> $*"; }
 
 MOUNTED=()
 
+# Kill whatever still runs inside the chroot (a leftover daemon keeps its
+# mounts busy).
+kill_in_chroot() {
+	local r pid
+	for r in /proc/[0-9]*/root; do
+		[ "$(readlink "$r" 2>/dev/null)" = "$CHROOT" ] || continue
+		pid="${r#/proc/}"; pid="${pid%/root}"
+		kill "$pid" 2>/dev/null || true
+	done
+}
+
+# Unmount one mount point, retrying while daemons shut down.
+unmount() {
+	local n
+	for n in 1 2 3 4 5; do
+		umount -R "$1" 2>/dev/null && return 0
+		[ "$n" -eq 2 ] && kill_in_chroot
+		sleep 2
+	done
+	umount -R "$1" || echo "warning: could not unmount $1" >&2
+}
+
 cleanup() {
-	local i
-	# gpg leaves an agent behind, which would keep the chroot busy.
-	in_chroot "gpgconf --homedir $SIGN_HOME --kill all" >/dev/null 2>&1 || true
+	local i home
+	# gpg leaves agents behind, which would keep the chroot busy: one for the
+	# signing key and one for the keyring Portage verifies with.
+	for home in "$SIGN_HOME" "$TRUST_HOME"; do
+		in_chroot "gpgconf --homedir $home --kill all" >/dev/null 2>&1 || true
+	done
 	for ((i = ${#MOUNTED[@]} - 1; i >= 0; i--)); do
-		umount -R "${MOUNTED[i]}" || echo "warning: could not unmount ${MOUNTED[i]}" >&2
+		unmount "${MOUNTED[i]}"
 	done
 }
 
