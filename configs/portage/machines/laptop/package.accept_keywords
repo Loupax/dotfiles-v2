@@ -1,0 +1,2 @@
+# The CUDA toolkit has no stable keyword.
+dev-util/nvidia-cuda-toolkit ~amd64

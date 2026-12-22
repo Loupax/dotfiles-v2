@@ -10,7 +10,7 @@ S="${WORKDIR}"
 LICENSE="metapackage"
 SLOT="0"
 KEYWORDS=""
-IUSE="laptop nvidia +avahi +browser +firewall +ssh +webfonts"
+IUSE="cuda laptop nvidia +avahi +browser +firewall +ssh +webfonts"
 
 # Window manager stack (this overlay)
 RDEPEND="
@@ -96,6 +96,11 @@ RDEPEND+="
 		net-dns/avahi[dbus]
 		sys-auth/nss-mdns
 	)
+"
+# CUDA compiler and libraries (nvcc, libcudart, libcublas are all in the
+# toolkit). Does not pull in the driver: running on a GPU needs USE=nvidia.
+RDEPEND+="
+	cuda? ( dev-util/nvidia-cuda-toolkit )
 "
 RDEPEND+="
 	laptop? (
