@@ -347,7 +347,7 @@ yet.
 
 - **Making `user-setup.sh` part of emerge:** it is a manual script because
   Portage has no notion of the human user. See `TODO.md`.
-- **foot themes** (`~/.config/foot/themes/`): not in the repo yet; only `foot.ini` is.
+- **foot themes:** nothing to migrate; `foot.ini` includes the packaged theme from `/usr/share/foot/themes/`.
 - **Base system:** kernel, bootloader, `make.conf` (`MAKEOPTS`, global
   `USE`), users. These are per-machine by nature.
 
