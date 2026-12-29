@@ -49,13 +49,6 @@ Deliberate non-symlinks (need to stay this way, ebuild must not touch them):
   (symlink `wallpaper.png` alone, leave `env` as a real local file) rather
   than naively symlinking the parent directory.
 
-Known gap, not yet migrated into `configs/` at all:
-
-- `~/.config/foot/themes/` — `foot.ini` is now tracked in `configs/foot/`
-  and linked by `user-setup.sh`; themes are still not migrated. Decide: pull it into `configs/foot/`
-  as part of this work, or leave it out of the ebuild's scope for now and
-  keep it a manual TODO.
-
 ## Open design questions — resolve before writing the ebuild
 
 1. **Package shape**: one ebuild covering everything, or split
